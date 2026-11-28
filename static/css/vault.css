@@ -1374,3 +1374,371 @@
     padding: 9px;
   }
 }
+
+/* ==========================================================================
+   АТМОСФЕРНІ СТОРІНКИ ПОМИЛОК (404 / 500) — ДИЗАЙН СТАРОДАВНЬОГО ЛЬОХУ
+   Фонове зображення: 404.png на весь екран (fullscreen)
+   ========================================================================== */
+
+.vault-body--error-page {
+  background-image: 
+    linear-gradient(rgba(10, 9, 8, 0.35), rgba(10, 9, 8, 0.45)),
+    url('../img/404.png') !important;
+  background-attachment: fixed !important;
+  background-size: cover !important;
+  background-position: center center !important;
+  background-repeat: no-repeat !important;
+}
+
+.vault-error-page {
+  min-height: calc(100vh - 160px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background: transparent !important;
+}
+
+.vault-error-card {
+  max-width: 560px;
+  width: 100%;
+  background: rgba(18, 15, 12, 0.32);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 12px;
+  padding: 34px 28px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.vault-error-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--amber-glow);
+  background: rgba(217, 119, 6, 0.2);
+  border: 1px solid var(--border-amber);
+  padding: 4px 14px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+
+.vault-error-code {
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 3px;
+  color: var(--text-parchment);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+  margin-bottom: 10px;
+  font-family: Georgia, serif;
+}
+
+.vault-error-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--amber-glow);
+  margin-bottom: 12px;
+  font-family: Georgia, serif;
+}
+
+.vault-error-desc {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #e7e5e4;
+  margin-bottom: 24px;
+}
+
+.vault-error-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.vault-error-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--amber-primary);
+  color: #0a0908;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 10px 20px;
+  border-radius: 6px;
+  text-decoration: none;
+  border: 1px solid var(--amber-glow);
+  transform: none !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vault-error-btn-primary:hover {
+  background: var(--amber-glow);
+  color: #000;
+  transform: none !important;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+}
+
+.vault-error-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-parchment);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 10px 18px;
+  border-radius: 6px;
+  text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transform: none !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vault-error-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: var(--amber-primary);
+  color: var(--amber-glow);
+  transform: none !important;
+}
+
+/* Специфічні стилі профілю користувача та GDPR (Ітерація 2) */
+.vault-card--profile {
+  max-width: 650px;
+}
+
+.vault-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid rgba(217, 119, 6, 0.2);
+}
+
+.vault-profile-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--amber-primary), #7f1d1d);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  border: 2px solid var(--border-amber);
+}
+
+.vault-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.vault-badge--chief, .vault-badge--admin {
+  background: rgba(245, 158, 11, 0.2);
+  color: var(--amber-glow);
+  border: 1px solid var(--border-amber);
+}
+
+.vault-badge--sommelier {
+  background: rgba(185, 28, 28, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(185, 28, 28, 0.4);
+}
+
+.vault-badge--buyer {
+  background: rgba(59, 130, 246, 0.15);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.vault-profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.vault-profile-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  background: rgba(20, 18, 16, 0.6);
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.vault-profile-label {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.vault-profile-value {
+  color: var(--text-parchment);
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.vault-status-active {
+  color: #4ade80;
+}
+
+.vault-status-inactive {
+  color: #94a3b8;
+}
+
+.vault-status-suspended {
+  color: #f87171;
+  font-weight: 600;
+}
+
+.vault-profile-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.vault-btn-danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vault-btn-danger:hover {
+  background: rgba(239, 68, 68, 0.3);
+  border-color: #ef4444;
+  color: #fff;
+}
+
+.vault-card--danger {
+  max-width: 600px;
+  border-color: rgba(239, 68, 68, 0.3);
+}
+
+.vault-gdpr-box {
+  background: rgba(20, 15, 15, 0.8);
+  border-left: 4px solid #ef4444;
+  padding: 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e2e8f0;
+}
+
+.vault-gdpr-box ul {
+  margin: 10px 0 0 18px;
+  padding: 0;
+}
+
+.vault-gdpr-box li {
+  margin-bottom: 6px;
+}
+
+/* Повідомлення та Flash Alerts */
+.vault-messages-container {
+  max-width: 800px;
+  margin: 16px auto 24px;
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vault-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  backdrop-filter: blur(8px);
+  animation: vaultSlideDown 0.3s ease;
+}
+
+@keyframes vaultSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vault-alert--success {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #86efac;
+}
+
+.vault-alert--info {
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  color: #93c5fd;
+}
+
+.vault-alert--warning {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+}
+
+.vault-alert--error, .vault-alert--danger {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+
+.vault-alert__icon {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.vault-alert__text {
+  flex: 1;
+}
+
+.vault-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.vault-form-checkbox {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--amber-primary);
+  cursor: pointer;
+}
+
+.vault-form-label--checkbox {
+  margin-bottom: 0 !important;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-parchment);
+}
+
+
+

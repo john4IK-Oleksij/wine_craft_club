@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=9" class="vault-stylesheet">
   {% block extra_css %}{% endblock %}
 </head>
-<body class="vault-body">
+<body class="vault-body {% block body_class %}{% endblock %}">
 
   <!-- Шапка сайту з адаптивною навігацією -->
   <header class="vault-header">
@@ -51,11 +51,15 @@
               </li>
             {% endif %}
 
+            <li class="vault-menu__item">
+              <a href="{% url 'profile' %}" class="vault-link">Профіль</a>
+            </li>
+
             <!-- Блок користувача та вихід (через безпечний POST) -->
             <li class="vault-menu__item vault-user-box">
-              <span class="vault-user-badge">
+              <a href="{% url 'profile' %}" class="vault-user-badge" style="text-decoration: none;">
                 Сомельє: <strong class="vault-user-name">{{ user.username }}</strong>
-              </span>
+              </a>
               <form method="post" action="{% url 'logout' %}" class="vault-logout-form">
                 {% csrf_token %}
                 <button type="submit" class="vault-btn-logout">Вийти</button>
@@ -67,7 +71,7 @@
               <a href="{% url 'login' %}" class="vault-link">Увійти</a>
             </li>
             <li class="vault-menu__item">
-              <a href="{% url 'signup' %}" class="vault-link">Реєстрація винороба</a>
+              <a href="{% url 'signup' %}" class="vault-link">Реєстрація</a>
             </li>
           {% endif %}
         </ul>
@@ -77,6 +81,19 @@
 
   <!-- Головна робоча зона -->
   <main class="vault-main">
+    {% if messages %}
+      <div class="vault-messages-container">
+        {% for message in messages %}
+          <div class="vault-alert vault-alert--{{ message.tags|default:'info' }}">
+            <span class="vault-alert__icon">
+              {% if message.tags == 'success' %}✓{% elif message.tags == 'error' or message.tags == 'danger' %}⚠{% else %}ℹ{% endif %}
+            </span>
+            <span class="vault-alert__text">{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     {% block content %}{% endblock %}
   </main>
 

@@ -6,6 +6,7 @@ from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.contrib.auth.models import User
 from django.forms import BaseModelForm
 from django.http import HttpResponse
+from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.views import generic
 
@@ -21,16 +22,6 @@ class MarketplaceIndexView(generic.ListView):
     template_name = "index.html"
     context_object_name = "wines"
     paginate_by = 6
-
-    def get_queryset(self):
-        if not Wine.objects.exists():
-            try:
-                from django.core.management import call_command
-
-                call_command("loaddata", "initial_data.json")
-            except Exception:
-                pass
-        return super().get_queryset()
 
 
 class WineListView(OwnedWineMixin, generic.ListView):
@@ -83,3 +74,14 @@ class CellarOverviewView(PermissionRequiredMixin, generic.ListView):
     template_name = "wines/cellar_overview.html"
     permission_required = "wines.view_all_wines"
     paginate_by = 15
+
+
+def custom_404_view(request, exception=None) -> HttpResponse:
+    """Атмосферна сторінка 404 (Втрачено в глибинах льоху) на базі 404-1.png"""
+    return render(request, "404.html", status=404)
+
+
+def custom_500_view(request) -> HttpResponse:
+    """Атмосферна сторінка 500 (Внутрішній збій під склепінням)"""
+    return render(request, "500.html", status=500)
+

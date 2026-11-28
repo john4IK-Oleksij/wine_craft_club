@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}500 — Помилка сервера | WINE VAULT{% endblock %}
+
+{% block body_class %}vault-body--error-page{% endblock %}
+
+{% block content %}
+<div class="vault-error-page">
+  <div class="vault-error-card">
+    <span class="vault-error-badge">ПОМИЛКА 500</span>
+    <div class="vault-error-code">500</div>
+    <h1 class="vault-error-title">Внутрішня помилка сервера</h1>
+    <p class="vault-error-desc">
+      Сталася помилка під час обробки запиту. Спробуйте оновити сторінку або зверніться до адміністратора.
+    </p>
+    <div class="vault-error-actions">
+      <a href="{% url 'index' %}" class="vault-error-btn-primary">
+        На головну
+      </a>
+      <a href="javascript:location.reload()" class="vault-error-btn-secondary">
+        Оновити сторінку
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

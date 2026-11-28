@@ -9,9 +9,19 @@ from django.templatetags.static import static
 from django.urls import include, path
 from django.views.generic.base import RedirectView
 
+from wines.views import custom_404_view, custom_500_view
+
 urlpatterns: list[Any] = [
     path("favicon.ico", RedirectView.as_view(url=static("img/favicon.ico"), permanent=True)),
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
+    # Демо-маршрути для візуальної перевірки сторінок помилок у dev-режимі:
+    path("preview/404/", custom_404_view, name="preview-404"),
+    path("preview/500/", custom_500_view, name="preview-500"),
     path("", include("wines.urls")),
 ]
+
+# Глобальні обробники помилок Django
+handler404 = "wines.views.custom_404_view"
+handler500 = "wines.views.custom_500_view"
+

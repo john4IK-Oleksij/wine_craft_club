@@ -1,20 +1,29 @@
 {% extends "base.html" %}
 
-{% block title %}Реєстрація Винороба - WINE VAULT{% endblock %}
+{% block title %}Реєстрація - WINE VAULT{% endblock %}
 
 {% block content %}
 <div class="vault-auth-container">
   <div class="vault-card">
-    <h1 class="vault-card__title">Реєстрація Виноробні</h1>
-    <p class="vault-card__subtitle">Створіть власний цифровий льох для авторських вин</p>
+    <h1 class="vault-card__title">Реєстрація у Клубі</h1>
+    <p class="vault-card__subtitle">Приєднуйтесь до винного маркетплейсу авторських шедеврів</p>
 
     <form method="post" class="vault-form" novalidate>
       {% csrf_token %}
       
       {% for field in form %}
         <div class="vault-form-group">
-          <label for="{{ field.id_for_label }}" class="vault-form-label">{{ field.label }}</label>
-          {{ field }}
+          {% if field.name == 'is_subscribed' %}
+            <div class="vault-checkbox-row">
+              {{ field }}
+              <label for="{{ field.id_for_label }}" class="vault-form-label vault-form-label--checkbox">
+                {{ field.label }}
+              </label>
+            </div>
+          {% else %}
+            <label for="{{ field.id_for_label }}" class="vault-form-label">{{ field.label }}</label>
+            {{ field }}
+          {% endif %}
           {% if field.help_text %}
             <span class="vault-form-helptext">{{ field.help_text }}</span>
           {% endif %}
@@ -24,7 +33,7 @@
         </div>
       {% endfor %}
 
-      <button type="submit" class="vault-btn-primary">Зареєструвати льох</button>
+      <button type="submit" class="vault-btn-primary">Зареєструватися</button>
     </form>
 
     <p class="vault-card__footer">
