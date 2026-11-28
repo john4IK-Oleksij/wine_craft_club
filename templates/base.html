@@ -34,13 +34,15 @@
             <a href="{% url 'index' %}" class="vault-link">Вітрина</a>
           </li>
           {% if user.is_authenticated %}
-            <!-- Сторінки для авторизованого винороба / сомельє -->
-            <li class="vault-menu__item">
-              <a href="{% url 'wine-list' %}" class="vault-link">Мій льох</a>
-            </li>
-            <li class="vault-menu__item">
-              <a href="{% url 'wine-create' %}" class="vault-link">+ Додати врожай</a>
-            </li>
+            <!-- Сторінки виключно для авторизованого винороба / сомельє -->
+            {% if user.profile.is_sommelier %}
+              <li class="vault-menu__item">
+                <a href="{% url 'wine-list' %}" class="vault-link">Мій льох</a>
+              </li>
+              <li class="vault-menu__item">
+                <a href="{% url 'wine-create' %}" class="vault-link">+ Додати врожай</a>
+              </li>
+            {% endif %}
 
             <!-- Спеціальний пункт для Головного сомельє / Куратора (RBAC) -->
             {% if perms.wines.view_all_wines %}
@@ -55,10 +57,15 @@
               <a href="{% url 'profile' %}" class="vault-link">Профіль</a>
             </li>
 
-            <!-- Блок користувача та вихід (через безпечний POST) -->
+            <!-- Блок користувача з динамічною роллю та вихід (через безпечний POST) -->
             <li class="vault-menu__item vault-user-box">
               <a href="{% url 'profile' %}" class="vault-user-badge" style="text-decoration: none;">
-                Сомельє: <strong class="vault-user-name">{{ user.username }}</strong>
+                {% if user.profile.is_sommelier %}
+                  Сомельє:
+                {% else %}
+                  Покупець:
+                {% endif %}
+                <strong class="vault-user-name">{{ user.username }}</strong>
               </a>
               <form method="post" action="{% url 'logout' %}" class="vault-logout-form">
                 {% csrf_token %}

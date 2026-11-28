@@ -5,35 +5,92 @@
 {% block content %}
 <div class="vault-auth-container">
   <div class="vault-card">
-    <h1 class="vault-card__title">Реєстрація у Клубі</h1>
-    <p class="vault-card__subtitle">Приєднуйтесь до винного маркетплейсу авторських шедеврів</p>
+    <h1 class="vault-card__title">Приєднання до Клубу</h1>
+    <p class="vault-card__subtitle">Оберіть ваш статус та зареєструйте обліковий запис</p>
 
-    <form method="post" class="vault-form" novalidate>
+    <form method="post" class="vault-form" novalidate id="vault-signup-form">
       {% csrf_token %}
       
-      {% for field in form %}
-        <div class="vault-form-group">
-          {% if field.name == 'is_subscribed' %}
-            <div class="vault-checkbox-row">
-              {{ field }}
-              <label for="{{ field.id_for_label }}" class="vault-form-label vault-form-label--checkbox">
-                {{ field.label }}
-              </label>
-            </div>
-          {% else %}
-            <label for="{{ field.id_for_label }}" class="vault-form-label">{{ field.label }}</label>
-            {{ field }}
-          {% endif %}
-          {% if field.help_text %}
-            <span class="vault-form-helptext">{{ field.help_text }}</span>
-          {% endif %}
-          {% for error in field.errors %}
-            <span class="vault-form-error">{{ error }}</span>
+      <!-- Вибір ролі: Покупець чи Винороб -->
+      <div class="vault-form-group">
+        <label class="vault-form-label">{{ form.account_type.label }}</label>
+        <div class="vault-role-selector">
+          {% for radio in form.account_type %}
+            <label class="vault-role-option" for="{{ radio.id_for_label }}">
+              {{ radio.tag }}
+              <span>{{ radio.choice_label }}</span>
+            </label>
           {% endfor %}
         </div>
-      {% endfor %}
+        {% for error in form.account_type.errors %}
+          <span class="vault-form-error">{{ error }}</span>
+        {% endfor %}
+      </div>
 
-      <button type="submit" class="vault-btn-primary">Зареєструватися</button>
+      <!-- Ім'я користувача -->
+      <div class="vault-form-group">
+        <label for="{{ form.username.id_for_label }}" class="vault-form-label">{{ form.username.label }}</label>
+        {{ form.username }}
+        {% if form.username.help_text %}
+          <span class="vault-form-helptext">{{ form.username.help_text }}</span>
+        {% endif %}
+        {% for error in form.username.errors %}
+          <span class="vault-form-error">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <!-- Email -->
+      <div class="vault-form-group">
+        <label for="{{ form.email.id_for_label }}" class="vault-form-label">{{ form.email.label }}</label>
+        {{ form.email }}
+        {% for error in form.email.errors %}
+          <span class="vault-form-error">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <!-- Назва виноробні (динамічне поле для винороба) -->
+      <div class="vault-form-group" id="vault-winery-field-group" style="display: none;">
+        <label for="{{ form.winery_name.id_for_label }}" class="vault-form-label">{{ form.winery_name.label }}</label>
+        {{ form.winery_name }}
+        {% if form.winery_name.help_text %}
+          <span class="vault-form-helptext">{{ form.winery_name.help_text }}</span>
+        {% endif %}
+        {% for error in form.winery_name.errors %}
+          <span class="vault-form-error">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <!-- Паролі -->
+      <div class="vault-form-group">
+        <label for="{{ form.password1.id_for_label }}" class="vault-form-label">{{ form.password1.label }}</label>
+        {{ form.password1 }}
+        {% if form.password1.help_text %}
+          <span class="vault-form-helptext">{{ form.password1.help_text }}</span>
+        {% endif %}
+        {% for error in form.password1.errors %}
+          <span class="vault-form-error">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <div class="vault-form-group">
+        <label for="{{ form.password2.id_for_label }}" class="vault-form-label">{{ form.password2.label }}</label>
+        {{ form.password2 }}
+        {% for error in form.password2.errors %}
+          <span class="vault-form-error">{{ error }}</span>
+        {% endfor %}
+      </div>
+
+      <!-- Маркетингова підписка (для покупця) -->
+      <div class="vault-form-group" id="vault-subscribe-field-group">
+        <div class="vault-checkbox-row">
+          {{ form.is_subscribed }}
+          <label for="{{ form.is_subscribed.id_for_label }}" class="vault-form-label vault-form-label--checkbox">
+            {{ form.is_subscribed.label }}
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="vault-btn-primary" id="vault-submit-btn">Створити акаунт</button>
     </form>
 
     <p class="vault-card__footer">
@@ -42,4 +99,33 @@
     </p>
   </div>
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const roleRadios = document.querySelectorAll('input[name="account_type"]');
+    const wineryGroup = document.getElementById('vault-winery-field-group');
+    const subscribeGroup = document.getElementById('vault-subscribe-field-group');
+    const submitBtn = document.getElementById('vault-submit-btn');
+
+    function updateRoleVisibility() {
+      const selected = document.querySelector('input[name="account_type"]:checked');
+      const isSommelier = selected && selected.value === 'sommelier';
+      
+      if (wineryGroup) {
+        wineryGroup.style.display = isSommelier ? 'block' : 'none';
+      }
+      if (subscribeGroup) {
+        subscribeGroup.style.display = isSommelier ? 'none' : 'block';
+      }
+      if (submitBtn) {
+        submitBtn.textContent = isSommelier ? 'Зареєструватися як винороб' : 'Зареєструватися як покупець';
+      }
+    }
+
+    roleRadios.forEach(function(radio) {
+      radio.addEventListener('change', updateRoleVisibility);
+    });
+    updateRoleVisibility();
+  });
+</script>
 {% endblock %}

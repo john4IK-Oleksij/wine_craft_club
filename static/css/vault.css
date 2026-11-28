@@ -1740,5 +1740,33 @@
   color: var(--text-parchment);
 }
 
+.vault-role-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(18, 15, 12, 0.55);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 6px;
+}
+
+.vault-role-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  color: var(--text-parchment);
+  font-size: 14px;
+  margin-bottom: 0 !important;
+}
+
+.vault-role-radio {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--amber-primary);
+  cursor: pointer;
+}
+
 
 

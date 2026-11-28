@@ -18,12 +18,18 @@
     </a>
     {% if not user.is_authenticated %}
       <a href="{% url 'signup' %}" class="vault-btn-secondary">
-        Зареєструвати свій врожай
+        Приєднатися до клубу
       </a>
     {% else %}
-      <a href="{% url 'wine-list' %}" class="vault-btn-secondary">
-        Мій особистий льох
-      </a>
+      {% if user.profile.is_sommelier %}
+        <a href="{% url 'wine-list' %}" class="vault-btn-secondary">
+          Мій особистий льох
+        </a>
+      {% else %}
+        <a href="{% url 'profile' %}" class="vault-btn-secondary">
+          Особистий кабінет
+        </a>
+      {% endif %}
     {% endif %}
   </div>
 </section>
