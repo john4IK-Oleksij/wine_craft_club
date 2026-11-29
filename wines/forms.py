@@ -67,7 +67,7 @@ class WineForm(forms.ModelForm):
             "image": forms.FileInput(
                 attrs={
                     "class": "vault-form-input",
-                    "accept": ".jpg,.jpeg,.png,.webp",
+                    "accept": ".jpg,.jpeg,.png,.webp,.jfif",
                 }
             ),
         }
@@ -115,7 +115,7 @@ class WineStoryForm(forms.ModelForm):
             "cover_image": forms.FileInput(
                 attrs={
                     "class": "vault-form__input",
-                    "accept": ".jpg,.jpeg,.png,.webp",
+                    "accept": ".jpg,.jpeg,.png,.webp,.jfif",
                 }
             ),
             "featured_wine": forms.Select(attrs={"class": "vault-form__select"}),

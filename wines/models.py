@@ -1,3 +1,4 @@
+import io
 import re
 import uuid
 from datetime import datetime, timezone
@@ -7,12 +8,14 @@ from typing import Any
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
+from PIL import Image
 
 
 def _current_year() -> int:
@@ -35,15 +38,61 @@ def _transliterate(text: str) -> str:
 
 
 def _validate_wine_image(image_file: Any) -> None:
-    """Валідатор зображення: формати JPG/PNG/WEBP, ліміт 5 МБ"""
+    """Валідатор зображення: формати JPG/PNG/WEBP/JFIF, ліміт 15 МБ"""
     if not image_file:
         return
-    max_size = 5 * 1024 * 1024
+    max_size = 15 * 1024 * 1024
     if hasattr(image_file, "size") and image_file.size > max_size:
-        raise ValidationError("Розмір фотографії не може перевищувати 5 МБ.")
+        raise ValidationError("Розмір фотографії не може перевищувати 15 МБ.")
     ext = Path(str(getattr(image_file, "name", ""))).suffix.lower()
-    if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
-        raise ValidationError("Дозволені лише формати JPG, PNG або WEBP.")
+    if ext not in [".jpg", ".jpeg", ".png", ".webp", ".jfif", ".pjpeg", ".pjp"]:
+        raise ValidationError("Дозволені лише формати JPG, PNG, WEBP або JFIF.")
+
+
+def _optimize_image_file(image_field: Any, max_dimension: int = 1600) -> None:
+    """Оптимізує завантажене зображення: масштабує та стискає якість через Pillow"""
+    if not image_field or getattr(image_field, "_committed", True):
+        return
+    try:
+        if not hasattr(image_field, "file"):
+            return
+
+        image_field.file.seek(0)
+        with Image.open(image_field.file) as img:
+            needs_processing = (
+                img.width > max_dimension
+                or img.height > max_dimension
+                or getattr(image_field.file, "size", 0) > 1024 * 1024
+            )
+            if not needs_processing:
+                return
+
+            if img.width > max_dimension or img.height > max_dimension:
+                img.thumbnail((max_dimension, max_dimension), Image.Resampling.LANCZOS)
+
+            format_name = "JPEG"
+            ext = Path(str(getattr(image_field, "name", ""))).suffix.lower()
+            if ext == ".png":
+                format_name = "PNG"
+            elif ext == ".webp":
+                format_name = "WEBP"
+            else:
+                if img.mode in ("RGBA", "P"):
+                    img = img.convert("RGB")
+
+            output = io.BytesIO()
+            if format_name in ("JPEG", "WEBP"):
+                img.save(output, format=format_name, quality=85, optimize=True)
+            else:
+                img.save(output, format=format_name, optimize=True)
+            output.seek(0)
+
+            image_field.file = ContentFile(
+                output.read(), name=str(getattr(image_field, "name", "image.jpg"))
+            )
+    except Exception:
+        # У разі збою Pillow зберігаємо оригінал без помилки
+        pass
 
 
 class Wine(models.Model):
@@ -114,6 +163,7 @@ class Wine(models.Model):
         null=True,
         validators=[_validate_wine_image],
         verbose_name="Фото пляшки (Railway Volume)",
+        help_text="Формати: JPG, PNG, WEBP, JFIF (макс. 15 МБ). Автоматична оптимізація розміру.",
     )
     is_active = models.BooleanField(
         default=True,
@@ -195,6 +245,8 @@ class Wine(models.Model):
             base_slug = slugify(clean_title) or "wine"
             short_uuid = str(self.public_id)[:8]
             self.slug = f"{base_slug}-{self.year}-{short_uuid}"
+        if self.image:
+            _optimize_image_file(self.image)
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
@@ -247,7 +299,7 @@ class WineStory(models.Model):
         null=True,
         validators=[_validate_wine_image],
         verbose_name="Обкладинка статті",
-        help_text="Фотографія для статті (до 5 МБ, JPG/PNG/WEBP)",
+        help_text="Формати: JPG, PNG, WEBP, JFIF (макс. 15 МБ). Автоматична оптимізація розміру.",
     )
     author = models.ForeignKey(
         User,
@@ -293,6 +345,8 @@ class WineStory(models.Model):
             base_slug = slugify(clean_title) or "story"
             short_uuid = uuid.uuid4().hex[:8]
             self.slug = f"{base_slug}-{short_uuid}"
+        if self.cover_image:
+            _optimize_image_file(self.cover_image)
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
