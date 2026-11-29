@@ -304,9 +304,15 @@ class DeleteAccountView(LoginRequiredMixin, View):
     template_name = "accounts/delete_confirm.html"
 
     def get(self, request: HttpRequest) -> HttpResponse:
+        if request.user.is_superuser or request.user.is_staff:
+            messages.error(request, "Акаунти адміністраторів не підлягають самовидаленню.")
+            return redirect("profile")
         return render(request, self.template_name)
 
     def post(self, request: HttpRequest) -> HttpResponse:
+        if request.user.is_superuser or request.user.is_staff:
+            messages.error(request, "Акаунти адміністраторів не підлягають самовидаленню.")
+            return redirect("profile")
         user = request.user
         random_suffix = uuid.uuid4().hex[:8]
 
