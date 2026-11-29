@@ -3,22 +3,26 @@
 {% block email_title %}Підтвердження замовлення — WINE VAULT{% endblock %}
 
 {% block email_content %}
-  <h2 style="color: #f59e0b; margin-top: 0; font-size: 20px;">Дякуємо за замовлення, {{ order.buyer.username }}!</h2>
+  <h2 style="color: #f59e0b; margin-top: 0; font-size: 20px;">Дякуємо за замовлення, {{ order.buyer_name }}!</h2>
   <p>Ваше замовлення <strong>#{{ order.id }}</strong> успішно прийнято та передано авторам-сомельє на збирання.</p>
 
   <div class="highlight-box">
     <p style="margin: 0 0 6px 0; font-weight: 700; color: #f59e0b;">Деталі доставки:</p>
-    <p style="margin: 0 0 4px 0;">Отримувач: {{ order.recipient_name }} ({{ order.phone }})</p>
+    <p style="margin: 0 0 4px 0;">Отримувач: {{ order.buyer_name }} ({{ order.buyer_phone }})</p>
     <p style="margin: 0 0 4px 0;">Місто: {{ order.city }}</p>
-    <p style="margin: 0 0 4px 0;">Спосіб: {{ order.delivery_method }}</p>
-    <p style="margin: 0; font-weight: 700; color: #10b981;">Загальна вартість: &euro;{{ order.total_amount }}</p>
+    <p style="margin: 0 0 4px 0;">Спосіб: {{ order.get_delivery_method_display }} ({{ order.destination }})</p>
+    <p style="margin: 0; font-weight: 700; color: #10b981;">Загальна вартість: &euro;{{ order.total_price }}</p>
   </div>
 
-  <p>Слідкувати за статусом замовлення та номером ТТН ви завжди можете у своєму кабінеті покупця.</p>
+  <p style="margin-top: 14px; padding: 10px; background: rgba(245, 158, 11, 0.1); border-left: 3px solid #f59e0b; border-radius: 4px;">
+    📄 <strong>Винний паспорт прикріплено:</strong> До цього листа додано офіційний PDF-сертифікат «Винний паспорт замовлення» з дегустаційними нотатками та порадами щодо температури подачі від сомельє.
+  </p>
 
-  <center>
-    <a href="{{ site_url }}{% url 'profile' %}" class="btn">
-      Переглянути мої замовлення
+  <p>Слідкувати за статусом замовлення та номером ТТН ви завжди можете на сторінці відстеження.</p>
+
+  <center style="margin-top: 20px;">
+    <a href="{{ site_url }}{% url 'order-detail' public_id=order.public_id %}" class="btn">
+      Відстежити замовлення #{{ order.id }}
     </a>
   </center>
 {% endblock %}

@@ -47,9 +47,12 @@
               </div>
             {% endif %}
 
-            <div class="order-summary-card__actions">
-              <a href="{{ order.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--primary">
+            <div class="order-summary-card__actions" style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <a href="{{ order.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--secondary">
                 Відстежити замовлення →
+              </a>
+              <a href="{% url 'order-passport-pdf' public_id=order.public_id %}" class="vault-btn vault-btn--sm vault-btn--primary" title="Завантажити винний паспорт у форматі PDF">
+                📄 Винний паспорт (PDF)
               </a>
             </div>
           </div>

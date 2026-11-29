@@ -144,11 +144,14 @@
       </div>
 
       <div class="order-actions-bottom" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="{% url 'order-passport-pdf' public_id=order.public_id %}" class="vault-btn vault-btn--primary" style="display: inline-flex; align-items: center; gap: 8px;">
+          📄 Завантажити винний паспорт (PDF)
+        </a>
         <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">
           ← На вітрину
         </a>
         {% if user.is_authenticated and not user.profile.is_sommelier %}
-          <a href="{% url 'order-list' %}" class="vault-btn vault-btn--primary">
+          <a href="{% url 'order-list' %}" class="vault-btn vault-btn--secondary">
             Мої замовлення
           </a>
         {% endif %}

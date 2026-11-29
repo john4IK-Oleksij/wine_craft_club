@@ -8,6 +8,7 @@ from .views import (
     CheckoutView,
     OrderDetailView,
     OrderListView,
+    OrderPassportPDFView,
     RemoveCartItemView,
     UpdateCartItemView,
 )
@@ -20,4 +21,9 @@ urlpatterns = [
     path("checkout/", CheckoutView.as_view(), name="checkout"),
     path("orders/", OrderListView.as_view(), name="order-list"),
     path("orders/<uuid:public_id>/", OrderDetailView.as_view(), name="order-detail"),
+    path(
+        "orders/<uuid:public_id>/passport/",
+        OrderPassportPDFView.as_view(),
+        name="order-passport-pdf",
+    ),
 ]

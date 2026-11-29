@@ -24,10 +24,11 @@ def send_vault_email(
     recipient_list: list[str],
     template_name: str,
     context: dict[str, Any],
+    attachments: list[tuple[str, bytes, str]] | None = None,
 ) -> bool:
     """
     Базова службова функція відправки брендованих HTML-листів маркетплейсу.
-    Підтримує fallback на чистий текст (plain text) та безпечно логує помилки SMTP.
+    Підтримує прикріплення вкладень (PDF-паспортів) та fallback на чистий текст.
     """
     cleaned_recipients = [r.strip() for r in recipient_list if r and r.strip()]
     if not cleaned_recipients:
@@ -54,6 +55,11 @@ def send_vault_email(
             to=cleaned_recipients,
         )
         msg.attach_alternative(html_content, "text/html")
+
+        if attachments:
+            for filename, content, mimetype in attachments:
+                msg.attach(filename, content, mimetype)
+
         msg.send(fail_silently=False)
         logger.info("Успішно надіслано email '%s' на %s", sanitized_subject, cleaned_recipients)
         return True

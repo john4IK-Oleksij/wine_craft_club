@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import uuid
 from typing import Any, cast
 
 from django.contrib import messages
@@ -17,7 +19,10 @@ from wines.models import Wine
 
 from .forms import CheckoutForm
 from .models import CartItem, Order, OrderItem
+from .pdf import generate_order_passport_pdf
 from .services import get_or_create_cart
+
+logger = logging.getLogger(__name__)
 
 
 class CartDetailView(View):
@@ -265,8 +270,19 @@ class CheckoutView(View):
             messages.error(request, str(exc))
             return redirect("cart")
 
-        # Відправка листа-підтвердження покупцю через транспорт Gmail SMTP
+        # Відправка листа-підтвердження через Gmail SMTP з прикріпленим PDF-паспортом
         def _send_receipt() -> None:
+            attachments: list[tuple[str, bytes, str]] = []
+            try:
+                pdf_bytes = generate_order_passport_pdf(order)
+                attachments.append((
+                    f"Wine_Passport_Order_{order.pk:05d}.pdf",
+                    pdf_bytes,
+                    "application/pdf",
+                ))
+            except Exception as exc:
+                logger.error("Помилка генерації PDF для замовлення #%s: %s", order.pk, exc)
+
             send_vault_email(
                 subject=f"Ваше замовлення #{order.pk} успішно прийнято — WINE VAULT",
                 recipient_list=[order.buyer_email],
@@ -274,6 +290,7 @@ class CheckoutView(View):
                 context={
                     "order": order,
                 },
+                attachments=attachments if attachments else None,
             )
 
         transaction.on_commit(_send_receipt)
@@ -284,6 +301,27 @@ class CheckoutView(View):
             "та передано сомельє на збирання.",
         )
         return redirect(order.get_absolute_url())
+
+
+class OrderPassportPDFView(View):
+    """
+    Генерація та видача PDF «Винного паспорта замовлення» (Ітерація 8.1 та 8.2).
+    Захист від BOLA/IDOR: авторизований покупець має доступ лише до власних замовлень.
+    """
+
+    def get(self, request: HttpRequest, public_id: uuid.UUID) -> HttpResponse:
+        order = get_object_or_404(Order, public_id=public_id)
+
+        # Перевірка прав доступу: власник замовлення, адміністратор або Метр
+        if order.user and order.user != request.user and not request.user.is_staff:
+            messages.error(request, "У вас немає прав для завантаження паспорта цього замовлення.")
+            return redirect("index")
+
+        pdf_bytes = generate_order_passport_pdf(order)
+        response = HttpResponse(pdf_bytes, content_type="application/pdf")
+        filename = f"Wine_Passport_Order_{order.pk:05d}.pdf"
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
 
 
 class OrderDetailView(DetailView):

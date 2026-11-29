@@ -10,7 +10,7 @@ from django.urls import reverse
 from accounts.models import Role
 from wines.models import Wine
 
-from .models import Cart, DeliveryMethod, Order, OrderStatus
+from .models import Cart, DeliveryMethod, Order, OrderItem, OrderStatus
 
 User = get_user_model()
 
@@ -159,11 +159,16 @@ class CartAndOrderTests(TestCase):
         cart = Cart.objects.get(user=self.buyer)
         self.assertEqual(cart.items.count(), 0)
 
-        # Перевірка відправки листа покупцю
+        # Перевірка відправки листа покупцю з прикріпленим PDF-паспортом
         self.assertEqual(len(mail.outbox), 1)
         sent = mail.outbox[0]
         self.assertIn("oleksiy@vault.ua", sent.to)
         self.assertIn(f"#{order.pk}", sent.subject)
+        self.assertEqual(len(sent.attachments), 1)
+        filename, content, mimetype = sent.attachments[0]
+        self.assertTrue(filename.endswith(".pdf"))
+        self.assertEqual(mimetype, "application/pdf")
+        self.assertTrue(content.startswith(b"%PDF"))
 
     def test_order_detail_and_tracking(self) -> None:
         """Перевірка сторінки відстеження та списку замовлень (Ітерація 7.5)"""
@@ -190,3 +195,43 @@ class CartAndOrderTests(TestCase):
         list_response = self.client.get(reverse("order-list"))
         self.assertEqual(list_response.status_code, 200)
         self.assertContains(list_response, f"Замовлення #{order.pk}")
+
+    def test_order_passport_pdf_generation_and_download(self) -> None:
+        """Перевірка генерації та завантаження PDF-паспорта замовлення (Ітерація 8)"""
+        order = Order.objects.create(
+            user=self.buyer,
+            buyer_name="Олексій Покупець",
+            buyer_email="oleksiy@vault.ua",
+            buyer_phone="+380501234567",
+            delivery_method=DeliveryMethod.NOVA_POSHTA_BRANCH,
+            city="Київ",
+            destination="Відділення №15",
+            total_price=Decimal("2400.00"),
+        )
+        OrderItem.objects.create(
+            order=order,
+            wine=self.wine,
+            wine_title=self.wine.title,
+            winery_name=self.wine.winery,
+            unit_price=self.wine.price,
+            quantity=2,
+            subtotal=Decimal("2400.00"),
+        )
+
+        # 1. Авторизований власник завантажує PDF
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
+        pdf_url = reverse("order-passport-pdf", kwargs={"public_id": order.public_id})
+        response = self.client.get(pdf_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertIn("attachment; filename=", response["Content-Disposition"])
+        self.assertTrue(response.content.startswith(b"%PDF"))
+
+        # 2. Перевірка BOLA-захисту: сторонній користувач не має доступу до чужого паспорта
+        User.objects.create_user(
+            username="other_buyer", password="testpassword123"
+        )
+        self.client.login(username="other_buyer", password="testpassword123")
+        other_response = self.client.get(pdf_url)
+        self.assertRedirects(other_response, reverse("index"))
