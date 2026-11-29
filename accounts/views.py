@@ -259,6 +259,19 @@ class MaitreToggleSommelierSuspensionView(LoginRequiredMixin, View):
             return redirect("profile")
 
         somm_profile = get_object_or_404(SommelierProfile, pk=pk)
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
+
+        if (
+            somm_profile.user == user
+            or somm_profile.user.is_superuser
+            or somm_profile.is_chief_sommelier
+        ):
+            messages.error(
+                request,
+                "Адміністратор або Метр не може заблокувати власний обліковий запис.",
+            )
+            return redirect(next_url or "cellar-overview")
+
         somm_profile.is_suspended = not somm_profile.is_suspended
         if somm_profile.is_suspended:
             somm_profile.suspension_reason = "Призупинено Куратором у Зведеному Реєстрі вин"
@@ -271,7 +284,7 @@ class MaitreToggleSommelierSuspensionView(LoginRequiredMixin, View):
             somm_profile.suspension_reason = ""
             messages.success(
                 request,
-                f"Ліцензію сомельє {somm_profile.user.username} повністю відновлено!",
+                f"Ліцензію сомельє {somm_profile.user.username} повністю відновлено.",
             )
         somm_profile.save(update_fields=["is_suspended", "suspension_reason"])
 

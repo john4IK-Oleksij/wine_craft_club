@@ -108,7 +108,7 @@
       {% if user.is_authenticated and user.profile.is_chief_sommelier or user.is_superuser %}
         <div class="vault-curator-passport-box" style="margin-top: 16px; padding: 12px 16px; background: rgba(33, 24, 13, 0.7); border: 1px solid rgba(216, 154, 22, 0.4); border-radius: 8px;">
           <div style="font-size: 13px; font-weight: 700; color: #d89a16; margin-bottom: 8px;">
-            🛡️ Панель Куратора (Метра льоху)
+            Панель Куратора (Метра льоху)
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <!-- СТОП / Увімкнути продаж -->
@@ -116,9 +116,9 @@
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               {% if wine.is_active %}
-                <button type="submit" class="vault-btn vault-btn--sm vault-btn--danger">⛔ СТОП-продаж</button>
+                <button type="submit" class="vault-btn vault-btn--sm vault-btn--danger">СТОП-продаж</button>
               {% else %}
-                <button type="submit" class="vault-btn vault-btn--sm" style="background: #10b981; color: #fff; border: none;">✓ Увімкнути продаж</button>
+                <button type="submit" class="vault-btn vault-btn--sm" style="background: #10b981; color: #fff; border: none;">Увімкнути продаж</button>
               {% endif %}
             </form>
             <!-- Оцінка Метра -->
@@ -126,19 +126,21 @@
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <input type="number" min="1" max="100" name="master_rating" value="{{ wine.master_rating|default:'' }}" placeholder="Оцінка" style="width: 70px; padding: 4px 8px; font-size: 12px; background: #1a1613; border: 1px solid rgba(217, 119, 6, 0.3); color: #f3e7c3; border-radius: 4px;" required>
-              <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary">★ Оцінити</button>
+              <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary">Оцінити</button>
             </form>
-            <!-- Блокування / Розблокування сомельє -->
+            <!-- Блокування / Розблокування сомельє (крім самого себе та адміністраторів) -->
             {% if wine.sommelier.profile %}
-              <form method="post" action="{% url 'sommelier-toggle-suspension' pk=wine.sommelier.profile.pk %}">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                {% if wine.sommelier.profile.is_suspended %}
-                  <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary">🟢 Розблокувати сомельє</button>
-                {% else %}
-                  <button type="submit" class="vault-btn vault-btn--sm" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444;">🔒 Блокувати сомельє</button>
-                {% endif %}
-              </form>
+              {% if wine.sommelier != user and not wine.sommelier.is_superuser and not wine.sommelier.profile.is_chief_sommelier %}
+                <form method="post" action="{% url 'sommelier-toggle-suspension' pk=wine.sommelier.profile.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  {% if wine.sommelier.profile.is_suspended %}
+                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary">Розблокувати сомельє</button>
+                  {% else %}
+                    <button type="submit" class="vault-btn vault-btn--sm" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444;">Блокувати сомельє</button>
+                  {% endif %}
+                </form>
+              {% endif %}
             {% endif %}
           </div>
         </div>

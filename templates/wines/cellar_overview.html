@@ -12,7 +12,7 @@
       </div>
       <div style="display: flex; gap: 10px;">
         <a href="{% url 'maitre-dashboard' %}" class="vault-btn vault-btn--secondary vault-btn--sm">
-          🛡️ Кабінет модерації та апеляцій
+          Кабінет модерації та апеляцій
         </a>
       </div>
     </div>
@@ -78,12 +78,12 @@
             </td>
             <td class="vault-table__td">
               {% if wine.is_active %}
-                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; font-size: 12px; font-weight: 600;">
-                  ● У продажу
+                <span style="display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; font-size: 12px; font-weight: 600;">
+                  У продажу
                 </span>
               {% else %}
-                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 12px; font-weight: 600;">
-                  ⛔ СТОП-продаж
+                <span style="display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 4px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 12px; font-weight: 600;">
+                  СТОП-продаж
                 </span>
               {% endif %}
             </td>
@@ -95,11 +95,11 @@
                   <input type="hidden" name="next" value="{{ request.get_full_path }}">
                   {% if wine.is_active %}
                     <button type="submit" class="vault-btn vault-btn--sm vault-btn--danger" style="font-size: 11px; padding: 4px 10px;" title="Зняти пляшку з публічної вітрини">
-                      ⛔ СТОП-продаж
+                      СТОП-продаж
                     </button>
                   {% else %}
                     <button type="submit" class="vault-btn vault-btn--sm" style="font-size: 11px; padding: 4px 10px; background: #10b981; color: #fff; border: none;" title="Повернути пляшку на вітрину">
-                      ✓ У продаж
+                      У продаж
                     </button>
                   {% endif %}
                 </form>
@@ -110,25 +110,29 @@
                   <input type="hidden" name="next" value="{{ request.get_full_path }}">
                   <input type="number" min="1" max="100" name="master_rating" value="{{ wine.master_rating|default:'' }}" placeholder="1-100" style="width: 58px; padding: 3px 6px; font-size: 11px; background: #1a1613; border: 1px solid rgba(217, 119, 6, 0.3); color: #f3e7c3; border-radius: 4px;" required>
                   <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary" style="font-size: 11px; padding: 4px 8px;" title="Зберегти оцінку Метра">
-                    ★ Оцінити
+                    Оцінити
                   </button>
                 </form>
 
-                <!-- Блокування або розблокування сомельє -->
+                <!-- Блокування або розблокування сомельє (крім самого себе та адміністраторів) -->
                 {% if wine.sommelier.profile %}
-                  <form method="post" action="{% url 'sommelier-toggle-suspension' pk=wine.sommelier.profile.pk %}" style="display: inline;">
-                    {% csrf_token %}
-                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                    {% if wine.sommelier.profile.is_suspended %}
-                      <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary" style="font-size: 11px; padding: 3px 8px;" title="Відновити сомельє">
-                        🟢 Розблокувати автора
-                      </button>
-                    {% else %}
-                      <button type="submit" class="vault-btn vault-btn--sm" style="font-size: 11px; padding: 3px 8px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444;" title="Заморозити ліцензію сомельє">
-                        🔒 Блокувати автора
-                      </button>
-                    {% endif %}
-                  </form>
+                  {% if wine.sommelier != user and not wine.sommelier.is_superuser and not wine.sommelier.profile.is_chief_sommelier %}
+                    <form method="post" action="{% url 'sommelier-toggle-suspension' pk=wine.sommelier.profile.pk %}" style="display: inline;">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                      {% if wine.sommelier.profile.is_suspended %}
+                        <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary" style="font-size: 11px; padding: 3px 8px;" title="Відновити сомельє">
+                          Розблокувати
+                        </button>
+                      {% else %}
+                        <button type="submit" class="vault-btn vault-btn--sm" style="font-size: 11px; padding: 3px 8px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444;" title="Заморозити ліцензію сомельє">
+                          Блокувати
+                        </button>
+                      {% endif %}
+                    </form>
+                  {% else %}
+                    <span style="font-size: 11px; color: #9e9689; font-style: italic;">Адміністратор</span>
+                  {% endif %}
                 {% endif %}
               </div>
             </td>
