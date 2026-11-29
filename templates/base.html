@@ -31,13 +31,13 @@
       <nav class="vault-header__navigation" id="vault-nav-menu">
         <ul class="vault-menu">
           <li class="vault-menu__item">
-            <a href="{% url 'index' %}" class="vault-menu__link">Вітрина</a>
+            <a href="{% url 'index' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'index' or request.path == '/' %}vault-menu__link--active{% endif %}">Вітрина</a>
           </li>
           <li class="vault-menu__item">
-            <a href="{% url 'blog' %}" class="vault-menu__link">Блог</a>
+            <a href="{% url 'blog' %}" class="vault-menu__link {% if 'blog' in request.path %}vault-menu__link--active{% endif %}">Блог</a>
           </li>
           <li class="vault-menu__item">
-            <a href="{% url 'cart' %}" class="vault-menu__link vault-menu__link--cart">
+            <a href="{% url 'cart' %}" class="vault-menu__link vault-menu__link--cart {% if 'cart' in request.path or 'checkout' in request.path %}vault-menu__link--active{% endif %}">
               🛒 Кошик{% if cart_items_count %} <span class="vault-cart-badge">{{ cart_items_count }}</span>{% endif %}
             </a>
           </li>
@@ -45,22 +45,22 @@
             <!-- Сторінки виключно для авторизованого винороба / сомельє -->
             {% if user.profile.is_sommelier %}
               <li class="vault-menu__item">
-                <a href="{% url 'wine-list' %}" class="vault-menu__link">Мій льох</a>
+                <a href="{% url 'wine-list' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'wine-list' %}vault-menu__link--active{% endif %}">Мій льох</a>
               </li>
               <li class="vault-menu__item">
-                <a href="{% url 'wine-create' %}" class="vault-menu__link">+ Додати врожай</a>
+                <a href="{% url 'wine-create' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'wine-create' %}vault-menu__link--active{% endif %}">+ Додати врожай</a>
               </li>
             {% endif %}
 
             <!-- Додавання статей виключно для Головного сомельє (Метра) -->
             {% if user.profile.is_chief_sommelier %}
               <li class="vault-menu__item">
-                <a href="{% url 'story-create' %}" class="vault-menu__link vault-menu__link--curator">
+                <a href="{% url 'story-create' %}" class="vault-menu__link vault-menu__link--curator {% if request.resolver_match.url_name == 'story-create' %}vault-menu__link--active{% endif %}">
                   + Нова стаття
                 </a>
               </li>
               <li class="vault-menu__item">
-                <a href="{% url 'maitre-dashboard' %}" class="vault-menu__link vault-menu__link--curator">
+                <a href="{% url 'maitre-dashboard' %}" class="vault-menu__link vault-menu__link--curator {% if 'moderation' in request.path or 'appeal' in request.path %}vault-menu__link--active{% endif %}">
                   Модерація
                 </a>
               </li>
@@ -69,7 +69,7 @@
             <!-- Спеціальний пункт для Головного сомельє / Куратора (RBAC) -->
             {% if perms.wines.view_all_wines %}
               <li class="vault-menu__item">
-                <a href="{% url 'cellar-overview' %}" class="vault-menu__link vault-menu__link--curator">
+                <a href="{% url 'cellar-overview' %}" class="vault-menu__link vault-menu__link--curator {% if request.resolver_match.url_name == 'cellar-overview' %}vault-menu__link--active{% endif %}">
                   Куратор
                 </a>
               </li>
@@ -77,12 +77,12 @@
 
             {% if not user.profile.is_sommelier %}
               <li class="vault-menu__item">
-                <a href="{% url 'order-list' %}" class="vault-menu__link">Мої замовлення</a>
+                <a href="{% url 'order-list' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'order-list' or 'orders' in request.path %}vault-menu__link--active{% endif %}">Мої замовлення</a>
               </li>
             {% endif %}
 
             <li class="vault-menu__item">
-              <a href="{% url 'profile' %}" class="vault-menu__link">Профіль</a>
+              <a href="{% url 'profile' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'profile' %}vault-menu__link--active{% endif %}">Профіль</a>
             </li>
 
             <!-- Блок користувача з динамічною роллю та вихід (через безпечний POST) -->
@@ -105,10 +105,10 @@
           {% else %}
             <!-- Для гостей платформи -->
             <li class="vault-menu__item">
-              <a href="{% url 'login' %}" class="vault-menu__link">Увійти</a>
+              <a href="{% url 'login' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'login' %}vault-menu__link--active{% endif %}">Увійти</a>
             </li>
             <li class="vault-menu__item">
-              <a href="{% url 'signup' %}" class="vault-menu__link">Реєстрація</a>
+              <a href="{% url 'signup' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'signup' %}vault-menu__link--active{% endif %}">Реєстрація</a>
             </li>
           {% endif %}
         </ul>
