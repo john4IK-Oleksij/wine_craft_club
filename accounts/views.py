@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any, cast
 
 from django.contrib import messages
-from django.contrib.auth import logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
 from django.db.models import QuerySet
@@ -26,19 +26,29 @@ from .models import ChiefInquiry, InquiryStatus, SommelierProfile
 
 
 class SignUpView(CreateView):
-    """CBV реєстрації нового користувача маркетплейсу"""
+    """CBV реєстрації нового користувача маркетплейсу з автоматичним входом"""
 
     form_class = VaultUserCreationForm
     template_name = "registration/signup.html"
-    success_url = reverse_lazy("login")
 
     def form_valid(self, form: VaultUserCreationForm) -> HttpResponse:
-        response = super().form_valid(form)
+        user = form.save()
+        login(self.request, user)
+        profile = getattr(user, "profile", None)
+        if profile and profile.is_sommelier:
+            messages.success(
+                self.request,
+                f"Вітаємо у Wine Vault, майстре {user.username}! Ваш кабінет сомельє створено. "
+                "Додайте свій перший вінтаж до льоху!",
+            )
+            return redirect("wine-create")
+
         messages.success(
             self.request,
-            "Ваш акаунт успішно зареєстровано! Будь ласка, увійдіть до системи.",
+            f"Вітаємо у клубі поціновувачів Wine Vault, {user.username}! "
+            "Оберіть найкращі крафтові вінтажі на нашій вітрині.",
         )
-        return response
+        return redirect("index")
 
 
 class ProfileView(LoginRequiredMixin, TemplateView):

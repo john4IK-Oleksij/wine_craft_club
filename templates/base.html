@@ -37,8 +37,8 @@
             <a href="{% url 'blog' %}" class="vault-menu__link {% if 'blog' in request.path %}vault-menu__link--active{% endif %}">Блог</a>
           </li>
           <li class="vault-menu__item">
-            <a href="{% url 'cart' %}" class="vault-menu__link vault-menu__link--cart {% if 'cart' in request.path or 'checkout' in request.path %}vault-menu__link--active{% endif %}">
-              🛒 Кошик{% if cart_items_count %} <span class="vault-cart-badge">{{ cart_items_count }}</span>{% endif %}
+            <a href="{% url 'cart' %}" class="vault-menu__link vault-menu__link--cart {% if 'cart' in request.path or 'checkout' in request.path %}vault-menu__link--active{% endif %}" title="Винний кошик" aria-label="Винний кошик">
+              <span class="vault-menu__cart-icon" style="font-size: 16px;">🛒</span>{% if cart_items_count %} <span class="vault-cart-badge">{{ cart_items_count }}</span>{% endif %}
             </a>
           </li>
           {% if user.is_authenticated %}
