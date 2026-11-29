@@ -3,7 +3,7 @@ from typing import Any
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.auth.signals import user_logged_in
 from django.contrib.contenttypes.models import ContentType
-from django.db.models.signals import post_migrate, post_save
+from django.db.models.signals import m2m_changed, post_migrate, post_save
 from django.dispatch import receiver
 
 from .models import Role, SommelierProfile
@@ -77,11 +77,16 @@ def _ensure_groups_and_permissions() -> dict[str, Group]:
 
 
 def sync_user_vault_group(user: User, role: str) -> None:
-    """Синхронізує членство користувача в одній із 3 системних груп згідно з роллю"""
+    """Синхронізує членство користувача в одній із системних груп згідно з роллю"""
     groups_dict = _ensure_groups_and_permissions()
 
     if user.is_superuser or role in (Role.CHIEF_SOMMELIER, Role.ADMIN):
         target_group = groups_dict[GROUP_MAITRE]
+    elif role == Role.TECH_ADMIN:
+        target_group = groups_dict[GROUP_TECH_ADMIN]
+        if not user.is_staff:
+            user.is_staff = True
+            user.save(update_fields=["is_staff"])
     elif role == Role.SOMMELIER:
         target_group = groups_dict[GROUP_SOMMELIER]
     else:
@@ -117,7 +122,29 @@ def sync_group_on_profile_change(
     **kwargs: Any,
 ) -> None:
     """Синхронізує групу при зміні ролі у SommelierProfile"""
+    if instance.role == Role.TECH_ADMIN and not instance.user.is_staff:
+        instance.user.is_staff = True
+        instance.user.save(update_fields=["is_staff"])
     sync_user_vault_group(instance.user, instance.role)
+
+
+@receiver(m2m_changed, sender=User.groups.through)
+def on_user_groups_changed(
+    sender: Any,
+    instance: User,
+    action: str,
+    **kwargs: Any,
+) -> None:
+    """Синхронізує роль у профілі при призначенні груп у стандартній адмінці користувачів"""
+    if action == "post_add":
+        if instance.groups.filter(name=GROUP_TECH_ADMIN).exists():
+            profile = getattr(instance, "profile", None)
+            if profile and profile.role != Role.TECH_ADMIN:
+                profile.role = Role.TECH_ADMIN
+                profile.save(update_fields=["role"])
+            if not instance.is_staff:
+                instance.is_staff = True
+                instance.save(update_fields=["is_staff"])
 
 
 @receiver(user_logged_in)

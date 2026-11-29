@@ -41,9 +41,31 @@ class SommelierProfileAdmin(admin.ModelAdmin):
     actions = [
         "make_sommelier",
         "make_chief_sommelier",
+        "make_tech_admin",
         "suspend_sommelier",
         "reinstate_sommelier",
     ]
+
+    @admin.action(description="Призначити обраних користувачів Технічним адміністратором")
+    def make_tech_admin(
+        self,
+        request: HttpRequest,
+        queryset: QuerySet[SommelierProfile],
+    ) -> None:
+        count = 0
+        for profile in queryset:
+            profile.role = Role.TECH_ADMIN
+            profile.save()
+            user = profile.user
+            if not user.is_staff:
+                user.is_staff = True
+                user.save(update_fields=["is_staff"])
+            count += 1
+        self.message_user(
+            request,
+            f"Успішно призначено {count} користувачів Технічним адміністратором.",
+            messages.SUCCESS,
+        )
 
     @admin.action(description="Надати обраним користувачам статус Сомельє / Винороба")
     def make_sommelier(
@@ -160,6 +182,12 @@ class UserAdmin(BaseUserAdmin):
                 '<span style="background: rgba(216, 154, 22, 0.2); color: #d89a16; '
                 'border: 1px solid #d89a16; padding: 2px 8px; border-radius: 4px; '
                 'font-weight: 600; font-size: 11px;">Метр льоху</span>'
+            )
+        if profile and profile.role == Role.TECH_ADMIN:
+            return format_html(
+                '<span style="background: rgba(168, 85, 247, 0.2); color: #c084fc; '
+                'border: 1px solid #a855f7; padding: 2px 8px; border-radius: 4px; '
+                'font-weight: 600; font-size: 11px;">Технічний адмін</span>'
             )
         if profile and profile.is_sommelier:
             return format_html(

@@ -19,6 +19,7 @@ class Role(models.TextChoices):
     BUYER = "buyer", "Покупець / Гість"
     SOMMELIER = "sommelier", "Сомельє / Винороб"
     CHIEF_SOMMELIER = "chief", "Головний сомельє (Метр)"
+    TECH_ADMIN = "tech_admin", "Технічний адміністратор"
     ADMIN = "admin", "Адміністратор системи"
 
 
@@ -39,7 +40,7 @@ class SommelierProfile(models.Model):
         choices=Role.choices,
         default=Role.BUYER,
         verbose_name="Роль у системі",
-        help_text="Визначає рівень доступу: Покупець, Сомельє, Метр або Адмін",
+        help_text="Визначає рівень доступу: Покупець, Сомельє, Метр, Технічний адмін або Адмін",
     )
     is_suspended = models.BooleanField(
         default=False,
@@ -111,6 +112,12 @@ class SommelierProfile(models.Model):
         """Перевіряє чи є користувач Головним сомельє або Адміном"""
         is_super = bool(getattr(self.user, "is_superuser", False))
         return self.role in (Role.CHIEF_SOMMELIER, Role.ADMIN) or is_super
+
+    @property
+    def is_tech_admin(self) -> bool:
+        """Перевіряє чи є користувач Технічним адміністратором або вище"""
+        is_super = bool(getattr(self.user, "is_superuser", False))
+        return self.role in (Role.TECH_ADMIN, Role.ADMIN) or is_super
 
     @property
     def is_sommelier(self) -> bool:

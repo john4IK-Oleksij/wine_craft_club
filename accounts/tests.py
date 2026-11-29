@@ -1,4 +1,4 @@
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Group, User
 from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
@@ -324,4 +324,38 @@ class EmailNotificationTests(TestCase):
         self.assertIn("buyer@customer.ua", sent.to)
         self.assertIn("Відповідь сомельє", sent.subject)
         self.assertIn("декантувати 30 хвилин", sent.body)
+
+
+class TechAdminRoleTests(TestCase):
+    """Тести ролі та групи Технічного Адміністратора"""
+
+    def test_assign_tech_admin_role_syncs_group_and_staff(self) -> None:
+        user = User.objects.create_user(
+            username="tech_servisant",
+            email="tech@service.ua",
+            password="testpassword123",
+        )
+        self.assertFalse(user.is_staff)
+        user.profile.role = Role.TECH_ADMIN
+        user.profile.save()
+
+        user.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.groups.filter(name="Технічний Адміністратор").exists())
+        self.assertTrue(user.profile.is_tech_admin)
+
+    def test_assign_tech_admin_group_syncs_profile_role(self) -> None:
+        user = User.objects.create_user(
+            username="tech_servisant_2",
+            email="tech2@service.ua",
+            password="testpassword123",
+        )
+        group, _ = Group.objects.get_or_create(name="Технічний Адміністратор")
+        user.groups.add(group)
+
+        user.refresh_from_db()
+        user.profile.refresh_from_db()
+        self.assertTrue(user.is_staff)
+        self.assertEqual(user.profile.role, Role.TECH_ADMIN)
+
 
