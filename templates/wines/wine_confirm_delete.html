@@ -10,7 +10,7 @@
       Підтвердіть вилучення обраної пляшки з вашого дегустаційного реєстру
     </p>
 
-    <div class="wine-detail-notes">
+    <div class="wine-detail__notes">
       <strong class="wine-delete-preview-title">{{ object.title }}</strong>
       <p class="wine-delete-preview-info">{{ object.winery }}, {{ object.region }} ({{ object.year }} р.)</p>
       <p class="wine-delete-preview-info">Сорт: {{ object.grape }} | Оцінка: {{ object.rating }}/100</p>
@@ -18,9 +18,9 @@
 
     <form method="post" class="vault-form">
       {% csrf_token %}
-      <div class="vault-form-actions">
-        <button type="submit" class="vault-btn-danger">Підтвердити списання</button>
-        <a href="{% url 'wine-detail' object.pk %}" class="vault-btn-secondary">Скасувати</a>
+      <div class="vault-form__actions">
+        <button type="submit" class="vault-btn vault-btn--danger">Підтвердити списання</button>
+        <a href="{{ object.get_absolute_url }}" class="vault-btn vault-btn--secondary">Скасувати</a>
       </div>
     </form>
   </div>

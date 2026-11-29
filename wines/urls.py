@@ -6,6 +6,7 @@ from . import views
 urlpatterns: list[URLPattern] = [
     # Публічна частина для гостей та поціновувачів вин
     path("", views.MarketplaceIndexView.as_view(), name="index"),
+    path("wines/<slug:slug>/", views.WineDetailView.as_view(), name="wine-detail"),
     path("wine/<int:pk>/", views.WineDetailView.as_view(), name="wine-detail"),
     # Особистий льох сомельє (CRUD на базі OwnedWineMixin)
     path("cellar/", views.WineListView.as_view(), name="wine-list"),

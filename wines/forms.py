@@ -16,6 +16,7 @@ class WineForm(forms.ModelForm):
             "wine_type",
             "grape",
             "price",
+            "stock",
             "tasting_notes",
             "rating",
             "image",
@@ -40,6 +41,13 @@ class WineForm(forms.ModelForm):
             "price": forms.NumberInput(
                 attrs={"class": "vault-form-input", "step": "0.01", "placeholder": "Ціна в євро"}
             ),
+            "stock": forms.NumberInput(
+                attrs={
+                    "class": "vault-form-input",
+                    "min": "0",
+                    "placeholder": "Кількість пляшок на складі",
+                }
+            ),
             "tasting_notes": forms.Textarea(
                 attrs={
                     "class": "vault-form-input vault-form-textarea",
@@ -47,7 +55,17 @@ class WineForm(forms.ModelForm):
                 }
             ),
             "rating": forms.NumberInput(
-                attrs={"class": "vault-form-input", "placeholder": "Оцінка (1-100)"}
+                attrs={
+                    "class": "vault-form-input",
+                    "min": "1",
+                    "max": "100",
+                    "placeholder": "Оцінка (1-100)",
+                }
             ),
-            "image": forms.Select(attrs={"class": "vault-form-input"}),
+            "image": forms.FileInput(
+                attrs={
+                    "class": "vault-form-input",
+                    "accept": ".jpg,.jpeg,.png,.webp",
+                }
+            ),
         }

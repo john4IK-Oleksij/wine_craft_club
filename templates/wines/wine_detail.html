@@ -4,58 +4,78 @@
 {% block title %}{{ wine.title }} ({{ wine.year }}) - WINE VAULT{% endblock %}
 
 {% block content %}
-<div class="wine-detail-box">
-  <div class="wine-detail-layout">
+<div class="wine-detail">
+  <div class="wine-detail__layout">
     <div class="wine-detail__image-box">
-      <img src="{% static wine.get_image_path %}" alt="{{ wine.title }}" class="wine-detail__img">
+      <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-detail__img">
     </div>
 
     <div class="wine-detail__content">
-      <div class="wine-detail-header">
-        <div class="wine-card__top">
-          <h1 class="vault-title">{{ wine.title }}</h1>
-          <span class="wine-badge">{{ wine.get_wine_type_display }}</span>
+      <div class="wine-detail__header">
+        <div class="wine-detail__header__top">
+          <h1 class="wine-detail__header__title">{{ wine.title }}</h1>
+          <span class="wine-detail__header__badge">{{ wine.get_wine_type_display }}</span>
         </div>
-        <div class="wine-card__winery">{{ wine.winery }}</div>
-        <div class="wine-card__meta">
-          <span class="wine-detail-header__region">{{ wine.region }}</span> | 
-          <span class="wine-detail-header__harvest">Врожай: {{ wine.year }} р.</span>
+        <div class="wine-detail__header__winery">{{ wine.winery }}</div>
+        <div class="wine-detail__header__meta">
+          <span>{{ wine.region }}</span> | 
+          <span class="wine-detail__header__harvest">Врожай: {{ wine.year }} р.</span>
         </div>
       </div>
 
-      <div class="wine-detail-meta-grid">
-        <div class="wine-detail-meta-item">
-          <span class="wine-detail-label">Сорт винограду</span>
-          <span class="wine-detail-value">{{ wine.grape }}</span>
+      <div class="wine-detail__meta-grid">
+        <div class="wine-detail__meta-item">
+          <span class="wine-detail__label">Сорт винограду</span>
+          <span class="wine-detail__value">{{ wine.grape }}</span>
         </div>
-        <div class="wine-detail-meta-item">
-          <span class="wine-detail-label">Оцінка сомельє</span>
-          <span class="wine-detail-value">{{ wine.rating }} / 100</span>
+        <div class="wine-detail__meta-item">
+          <span class="wine-detail__label">Оцінка сомельє</span>
+          <span class="wine-detail__value">{{ wine.rating }} / 100</span>
         </div>
-        <div class="wine-detail-meta-item">
-          <span class="wine-detail-label">Вартість пляшки</span>
-          <span class="wine-detail-value">&euro;{{ wine.price }}</span>
+        <div class="wine-detail__meta-item">
+          <span class="wine-detail__label">Оцінка Метра</span>
+          <span class="wine-detail__value">
+            {% if wine.master_rating %}
+              <strong class="wine-detail__value--master">{{ wine.master_rating }} / 100</strong>
+            {% else %}
+              <span class="wine-detail__value--pending">Очікує дегустації</span>
+            {% endif %}
+          </span>
         </div>
-        <div class="wine-detail-meta-item">
-          <span class="wine-detail-label">Зберігач (Сомельє)</span>
-          <span class="wine-detail-value">{{ wine.sommelier.username }}</span>
+        <div class="wine-detail__meta-item">
+          <span class="wine-detail__label">Вартість пляшки</span>
+          <span class="wine-detail__value">&euro;{{ wine.price }}</span>
+        </div>
+        <div class="wine-detail__meta-item">
+          <span class="wine-detail__label">Наявність на складі</span>
+          <span class="wine-detail__value">
+            {% if wine.stock > 0 %}
+              <span class="wine-detail__value--available">{{ wine.stock }} пляшок</span>
+            {% else %}
+              <span class="wine-detail__value--empty">Немає в наявності</span>
+            {% endif %}
+          </span>
+        </div>
+        <div class="wine-detail__meta-item">
+          <span class="wine-detail__label">Зберігач (Сомельє)</span>
+          <span class="wine-detail__value">{{ wine.sommelier.username }}</span>
         </div>
       </div>
 
       {% if wine.tasting_notes %}
-        <div class="wine-detail-notes">
-          <span class="wine-detail-label">Дегустаційні нотатки</span>
-          <p class="wine-detail-notes__text">{{ wine.tasting_notes|linebreaksbr }}</p>
+        <div class="wine-detail__notes">
+          <span class="wine-detail__label">Дегустаційні нотатки</span>
+          <p class="wine-detail__notes__text">{{ wine.tasting_notes|linebreaksbr }}</p>
         </div>
       {% endif %}
 
-      <div class="wine-detail-actions">
+      <div class="wine-detail__actions">
         {% if user.is_authenticated and user == wine.sommelier %}
-          <a href="{% url 'wine-update' wine.pk %}" class="vault-btn-sm vault-btn-sm--edit">Редагувати запис</a>
-          <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn-sm vault-btn-sm--delete">Списати з льоху</a>
-          <a href="{% url 'wine-list' %}" class="vault-btn-secondary">До мого льоху</a>
+          <a href="{% url 'wine-update' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--edit">Редагувати запис</a>
+          <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--delete">Списати з льоху</a>
+          <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">До мого льоху</a>
         {% else %}
-          <a href="{% url 'index' %}" class="vault-btn-secondary">Назад до вітрини</a>
+          <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">Назад до вітрини</a>
         {% endif %}
       </div>
     </div>

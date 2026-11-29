@@ -13,20 +13,20 @@
     та персональний дегустаційний паспорт від сертифікованого сомельє.
   </p>
   <div class="vault-hero__actions">
-    <a href="#vault-showcase" class="vault-btn-primary vault-btn-primary--cta">
+    <a href="#vault-showcase" class="vault-btn vault-btn--primary vault-btn--primary--cta">
       Переглянути вітрину
     </a>
     {% if not user.is_authenticated %}
-      <a href="{% url 'signup' %}" class="vault-btn-secondary">
+      <a href="{% url 'signup' %}" class="vault-btn vault-btn--secondary">
         Приєднатися до клубу
       </a>
     {% else %}
       {% if user.profile.is_sommelier %}
-        <a href="{% url 'wine-list' %}" class="vault-btn-secondary">
+        <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">
           Мій особистий льох
         </a>
       {% else %}
-        <a href="{% url 'profile' %}" class="vault-btn-secondary">
+        <a href="{% url 'profile' %}" class="vault-btn vault-btn--secondary">
           Особистий кабінет
         </a>
       {% endif %}
@@ -36,25 +36,25 @@
 
 <!-- Філософія та цінності крафтового виноробства -->
 <section class="vault-features">
-  <article class="vault-feature-item">
-    <h3 class="vault-feature-item__title">Автентичний теруар</h3>
-    <p class="vault-feature-item__text">
+  <article class="vault-features__item">
+    <h3 class="vault-features__title">Автентичний теруар</h3>
+    <p class="vault-features__text">
       Унікальні ґрунти, мікроклімат історичних схилів Франції, Італії та України.
       Виноград виключно ручного збору зі старих лоз.
     </p>
   </article>
 
-  <article class="vault-feature-item">
-    <h3 class="vault-feature-item__title">Шляхетна витримка</h3>
-    <p class="vault-feature-item__text">
+  <article class="vault-features__item">
+    <h3 class="vault-features__title">Шляхетна витримка</h3>
+    <p class="vault-features__text">
       Традиційне дозрівання у бочках з вікового французького дуба, природна
       ферментація та абсолютний спокій кам'яних льохів.
     </p>
   </article>
 
-  <article class="vault-feature-item">
-    <h3 class="vault-feature-item__title">Оцінка сомельє</h3>
-    <p class="vault-feature-item__text">
+  <article class="vault-features__item">
+    <h3 class="vault-features__title">Оцінка сомельє</h3>
+    <p class="vault-features__text">
       Незалежний органолептичний аналіз кожної партії за 100-бальною шкалою
       з детальними дегустаційними нотатками аромату й смаку.
     </p>
@@ -63,9 +63,9 @@
 
 <!-- Публічна вітрина всіх пляшок для гостя та поціновувача -->
 <section id="vault-showcase" class="vault-showcase">
-  <div class="vault-section-header">
-    <h2 class="vault-section-header__title">Колекція Авторських Вин</h2>
-    <p class="vault-section-header__subtitle">
+  <div class="vault-showcase__header">
+    <h2 class="vault-showcase__title">Колекція Авторських Вин</h2>
+    <p class="vault-showcase__subtitle">
       Оберіть рідкісний зразок для власної колекції або гастрономічної дегустації
     </p>
   </div>
@@ -76,33 +76,33 @@
         <article class="wine-card">
           <div class="wine-card__main">
             <div class="wine-card__image-box">
-              <img src="{% static wine.get_image_path %}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
+              <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
             </div>
             <div class="wine-card__top">
-              <a href="{% url 'wine-detail' wine.pk %}" class="wine-card__title">
+              <a href="{{ wine.get_absolute_url }}" class="wine-card__title">
                 {{ wine.title }}
               </a>
-              <span class="wine-badge">{{ wine.year }}</span>
+              <span class="wine-card__badge">{{ wine.year }}</span>
             </div>
 
             <div class="wine-card__winery">{{ wine.winery }}</div>
 
             <div class="wine-card__meta">
-              <div class="wine-card__meta-item">
-                <strong class="wine-card__meta-label">Регіон:</strong>
-                <span class="wine-card__meta-value">{{ wine.region }}</span>
+              <div class="wine-card__meta__item">
+                <strong class="wine-card__meta__label">Регіон:</strong>
+                <span class="wine-card__meta__value">{{ wine.region }}</span>
               </div>
-              <div class="wine-card__meta-item">
-                <strong class="wine-card__meta-label">Сорт:</strong>
-                <span class="wine-card__meta-value">{{ wine.grape }}</span>
+              <div class="wine-card__meta__item">
+                <strong class="wine-card__meta__label">Сорт:</strong>
+                <span class="wine-card__meta__value">{{ wine.grape }}</span>
               </div>
-              <div class="wine-card__meta-item">
-                <strong class="wine-card__meta-label">Тип:</strong>
-                <span class="wine-card__meta-value">{{ wine.get_wine_type_display }}</span>
+              <div class="wine-card__meta__item">
+                <strong class="wine-card__meta__label">Тип:</strong>
+                <span class="wine-card__meta__value">{{ wine.get_wine_type_display }}</span>
               </div>
-              <div class="wine-card__meta-item">
-                <strong class="wine-card__meta-label">Майстер:</strong>
-                <span class="wine-card__meta-value">{{ wine.sommelier.username }}</span>
+              <div class="wine-card__meta__item">
+                <strong class="wine-card__meta__label">Майстер:</strong>
+                <span class="wine-card__meta__value">{{ wine.sommelier.username }}</span>
               </div>
             </div>
           </div>
@@ -110,11 +110,19 @@
           <div class="wine-card__footer-box">
             <div class="wine-card__footer">
               <span class="wine-card__price">&euro;{{ wine.price }}</span>
-              <span class="wine-card__rating">Рейтинг: {{ wine.rating }}/100</span>
+              <div class="wine-card__ratings-col">
+                <span class="wine-card__rating">Сомельє: {{ wine.rating }}/100</span>
+                {% if wine.master_rating %}
+                  <span class="wine-card__rating wine-card__rating--master">Метр: {{ wine.master_rating }}/100</span>
+                {% endif %}
+                <span class="wine-card__stock-status {% if wine.stock > 0 %}wine-card__stock-status--available{% else %}wine-card__stock-status--empty{% endif %}">
+                  {% if wine.stock > 0 %}Склад: {{ wine.stock }} шт.{% else %}Розпродано{% endif %}
+                </span>
+              </div>
             </div>
 
             <div class="wine-card__actions">
-              <a href="{% url 'wine-detail' wine.pk %}" class="vault-btn-sm vault-btn-sm--edit">
+              <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--sm--edit">
                 Паспорт вина
               </a>
             </div>

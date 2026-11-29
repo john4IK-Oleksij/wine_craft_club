@@ -18,27 +18,27 @@
       {% endif %}
     </p>
 
-    <form method="post" class="vault-form" novalidate>
+    <form method="post" enctype="multipart/form-data" class="vault-form" novalidate>
       {% csrf_token %}
       
       {% for field in form %}
-        <div class="vault-form-group">
-          <label for="{{ field.id_for_label }}" class="vault-form-label">{{ field.label }}</label>
+        <div class="vault-form__group">
+          <label for="{{ field.id_for_label }}" class="vault-form__label">{{ field.label }}</label>
           {{ field }}
           {% if field.help_text %}
-            <span class="vault-form-helptext">{{ field.help_text }}</span>
+            <span class="vault-form__helptext">{{ field.help_text }}</span>
           {% endif %}
           {% for error in field.errors %}
-            <span class="vault-form-error">{{ error }}</span>
+            <span class="vault-form__error">{{ error }}</span>
           {% endfor %}
         </div>
       {% endfor %}
 
-      <div class="vault-form-actions">
-        <button type="submit" class="vault-btn-primary">
+      <div class="vault-form__actions">
+        <button type="submit" class="vault-btn vault-btn--primary">
           {% if object %}Зберегти зміни{% else %}Додати пляшку{% endif %}
         </button>
-        <a href="{% url 'wine-list' %}" class="vault-btn-secondary">Скасувати</a>
+        <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">Скасувати</a>
       </div>
     </form>
   </div>

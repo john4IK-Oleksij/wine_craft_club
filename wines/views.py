@@ -36,6 +36,9 @@ class WineDetailView(generic.DetailView):
 
     model = Wine
     template_name = "wines/wine_detail.html"
+    slug_field = "slug"
+    slug_url_kwarg = "slug"
+    query_pk_and_slug = True
 
 
 class WineCreateView(OwnedWineMixin, generic.CreateView):

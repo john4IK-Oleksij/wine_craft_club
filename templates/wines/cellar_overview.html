@@ -13,33 +13,35 @@
 {% if object_list %}
   <div class="vault-table-container">
     <table class="vault-table">
-      <thead class="vault-table-head">
-        <tr class="vault-table-row">
-          <th class="vault-table-th">Назва вина</th>
-          <th class="vault-table-th">Виноробня</th>
-          <th class="vault-table-th">Регіон</th>
-          <th class="vault-table-th">Рік</th>
-          <th class="vault-table-th">Тип</th>
-          <th class="vault-table-th">Сорт</th>
-          <th class="vault-table-th">Оцінка</th>
-          <th class="vault-table-th">Ціна</th>
-          <th class="vault-table-th">Сомельє</th>
+      <thead class="vault-table__head">
+        <tr class="vault-table__row">
+          <th class="vault-table__th">Назва вина</th>
+          <th class="vault-table__th">Виноробня</th>
+          <th class="vault-table__th">Регіон</th>
+          <th class="vault-table__th">Рік</th>
+          <th class="vault-table__th">Тип</th>
+          <th class="vault-table__th">Сорт</th>
+          <th class="vault-table__th">Оцінка</th>
+          <th class="vault-table__th">Ціна</th>
+          <th class="vault-table__th">Сомельє</th>
         </tr>
       </thead>
-      <tbody class="vault-table-body">
+      <tbody class="vault-table__body">
         {% for wine in object_list %}
-          <tr class="vault-table-row">
-            <td class="vault-table-td">
-              <strong class="vault-table-title">{{ wine.title }}</strong>
+          <tr class="vault-table__row">
+            <td class="vault-table__td vault-table__td--title">
+              <strong class="vault-table__title">{{ wine.title }}</strong>
             </td>
-            <td class="vault-table-td">{{ wine.winery }}</td>
-            <td class="vault-table-td">{{ wine.region }}</td>
-            <td class="vault-table-td">{{ wine.year }}</td>
-            <td class="vault-table-td"><span class="wine-badge">{{ wine.get_wine_type_display }}</span></td>
-            <td class="vault-table-td">{{ wine.grape }}</td>
-            <td class="vault-table-td">{{ wine.rating }}/100</td>
-            <td class="vault-table-td">&euro;{{ wine.price }}</td>
-            <td class="vault-table-td"><strong class="vault-table-sommelier">{{ wine.sommelier.username }}</strong></td>
+            <td class="vault-table__td">{{ wine.winery }}</td>
+            <td class="vault-table__td">{{ wine.region }}</td>
+            <td class="vault-table__td">{{ wine.year }}</td>
+            <td class="vault-table__td"><span class="wine-card__badge">{{ wine.get_wine_type_display }}</span></td>
+            <td class="vault-table__td">{{ wine.grape }}</td>
+            <td class="vault-table__td">{{ wine.rating }}/100</td>
+            <td class="vault-table__td">&euro;{{ wine.price }}</td>
+            <td class="vault-table__td vault-table__td--author">
+              <strong class="vault-table__sommelier">{{ wine.sommelier.username }}</strong>
+            </td>
           </tr>
         {% endfor %}
       </tbody>
@@ -49,15 +51,15 @@
   {% if is_paginated %}
     <nav class="vault-pagination">
       {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}" class="vault-page-link">&larr; Попередня</a>
+        <a href="?page={{ page_obj.previous_page_number }}" class="vault-pagination__link">&larr; Попередня</a>
       {% endif %}
 
-      <span class="vault-page-info">
+      <span class="vault-pagination__info">
         Сторінка {{ page_obj.number }} з {{ page_obj.paginator.num_pages }}
       </span>
 
       {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}" class="vault-page-link">Наступна &rarr;</a>
+        <a href="?page={{ page_obj.next_page_number }}" class="vault-pagination__link">Наступна &rarr;</a>
       {% endif %}
     </nav>
   {% endif %}

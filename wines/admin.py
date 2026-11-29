@@ -13,12 +13,16 @@ class WineAdmin(admin.ModelAdmin):
         "region",
         "year",
         "wine_type",
-        "rating",
         "price",
+        "stock",
+        "rating",
+        "master_rating",
+        "is_active",
         "sommelier",
         "created_at",
     )
     list_filter: tuple[str, ...] = (
+        "is_active",
         "wine_type",
         "year",
         "sommelier",
@@ -28,6 +32,12 @@ class WineAdmin(admin.ModelAdmin):
         "winery",
         "region",
         "grape",
+        "slug",
+    )
+    readonly_fields: tuple[str, ...] = (
+        "public_id",
+        "slug",
+        "created_at",
     )
     list_per_page: int = 25
     list_select_related: tuple[str, ...] = ("sommelier",)

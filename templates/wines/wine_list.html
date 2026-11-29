@@ -6,12 +6,12 @@
 {% block content %}
 <div class="vault-toolbar">
   <div class="vault-toolbar__header">
-    <h1 class="vault-title">Особистий Винний Льох</h1>
+    <h1 class="vault-toolbar__title">Особистий Винний Льох</h1>
     <p class="vault-toolbar__subtitle">
       Колекція авторських вин сомельє {{ user.username }}
     </p>
   </div>
-  <a href="{% url 'wine-create' %}" class="vault-btn-primary vault-btn-primary--cta">
+  <a href="{% url 'wine-create' %}" class="vault-btn vault-btn--primary vault-btn--primary--cta">
     + Додати новий врожай
   </a>
 </div>
@@ -22,29 +22,29 @@
       <article class="wine-card">
         <div class="wine-card__main">
           <div class="wine-card__image-box">
-            <img src="{% static wine.get_image_path %}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
+            <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
           </div>
           <div class="wine-card__top">
-            <a href="{% url 'wine-detail' wine.pk %}" class="wine-card__title">
+            <a href="{{ wine.get_absolute_url }}" class="wine-card__title">
               {{ wine.title }}
             </a>
-            <span class="wine-badge">{{ wine.year }}</span>
+            <span class="wine-card__badge">{{ wine.year }}</span>
           </div>
 
           <div class="wine-card__winery">{{ wine.winery }}</div>
           
           <div class="wine-card__meta">
-            <div class="wine-card__meta-item">
-              <strong class="wine-card__meta-label">Регіон:</strong>
-              <span class="wine-card__meta-value">{{ wine.region }}</span>
+            <div class="wine-card__meta__item">
+              <strong class="wine-card__meta__label">Регіон:</strong>
+              <span class="wine-card__meta__value">{{ wine.region }}</span>
             </div>
-            <div class="wine-card__meta-item">
-              <strong class="wine-card__meta-label">Сорт:</strong>
-              <span class="wine-card__meta-value">{{ wine.grape }}</span>
+            <div class="wine-card__meta__item">
+              <strong class="wine-card__meta__label">Сорт:</strong>
+              <span class="wine-card__meta__value">{{ wine.grape }}</span>
             </div>
-            <div class="wine-card__meta-item">
-              <strong class="wine-card__meta-label">Тип:</strong>
-              <span class="wine-card__meta-value">{{ wine.get_wine_type_display }}</span>
+            <div class="wine-card__meta__item">
+              <strong class="wine-card__meta__label">Тип:</strong>
+              <span class="wine-card__meta__value">{{ wine.get_wine_type_display }}</span>
             </div>
           </div>
         </div>
@@ -52,17 +52,25 @@
         <div class="wine-card__footer-box">
           <div class="wine-card__footer">
             <span class="wine-card__price">&euro;{{ wine.price }}</span>
-            <span class="wine-card__rating">Рейтинг: {{ wine.rating }}/100</span>
+            <div class="wine-card__ratings-col">
+              <span class="wine-card__rating">Сомельє: {{ wine.rating }}/100</span>
+              {% if wine.master_rating %}
+                <span class="wine-card__rating wine-card__rating--master">Метр: {{ wine.master_rating }}/100</span>
+              {% endif %}
+              <span class="wine-card__stock-status {% if wine.stock > 0 %}wine-card__stock-status--available{% else %}wine-card__stock-status--empty{% endif %}">
+                {% if wine.stock > 0 %}Склад: {{ wine.stock }} шт.{% else %}Розпродано{% endif %}
+              </span>
+            </div>
           </div>
 
           <div class="wine-card__actions">
-            <a href="{% url 'wine-detail' wine.pk %}" class="vault-btn-sm vault-btn-sm--edit">
+            <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--sm--edit">
               Паспорт вина
             </a>
-            <a href="{% url 'wine-update' wine.pk %}" class="vault-btn-sm vault-btn-sm--edit">
+            <a href="{% url 'wine-update' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--edit">
               Редагувати
             </a>
-            <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn-sm vault-btn-sm--delete">
+            <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--delete">
               Списати
             </a>
           </div>
@@ -75,15 +83,15 @@
   {% if is_paginated %}
     <nav class="vault-pagination">
       {% if page_obj.has_previous %}
-        <a href="?page={{ page_obj.previous_page_number }}" class="vault-page-link">&larr; Попередня</a>
+        <a href="?page={{ page_obj.previous_page_number }}" class="vault-pagination__link">&larr; Попередня</a>
       {% endif %}
 
-      <span class="vault-page-info">
+      <span class="vault-pagination__info">
         Сторінка {{ page_obj.number }} з {{ page_obj.paginator.num_pages }}
       </span>
 
       {% if page_obj.has_next %}
-        <a href="?page={{ page_obj.next_page_number }}" class="vault-page-link">Наступна &rarr;</a>
+        <a href="?page={{ page_obj.next_page_number }}" class="vault-pagination__link">Наступна &rarr;</a>
       {% endif %}
     </nav>
   {% endif %}
@@ -94,7 +102,7 @@
     <p class="vault-card__subtitle">
       У вашій приватній колекції ще немає збережених пляшок.
     </p>
-    <a href="{% url 'wine-create' %}" class="vault-btn-primary">
+    <a href="{% url 'wine-create' %}" class="vault-btn vault-btn--primary">
       Додати першу пляшку вина
     </a>
   </div>
