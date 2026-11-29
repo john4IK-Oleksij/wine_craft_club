@@ -7,7 +7,7 @@ from django.db.models import QuerySet
 from django.http import HttpRequest
 from django.utils.html import format_html
 
-from .models import ChiefInquiry, InquiryStatus, Role, SommelierProfile
+from .models import ChiefInquiry, DeletedUser, InquiryStatus, Role, SommelierProfile
 
 
 class SommelierProfileInline(admin.StackedInline):
@@ -202,6 +202,45 @@ class UserAdmin(BaseUserAdmin):
             for g in groups
         )
         return format_html(items)
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[User]:
+        """Відображає тільки активних користувачів, видалені (GDPR) виносяться окремо."""
+        return super().get_queryset(request).filter(is_active=True)
+
+
+@admin.register(DeletedUser)
+class DeletedUserAdmin(admin.ModelAdmin):
+    """Архів GDPR-видалених облікових записів (відокремлено від активних користувачів)"""
+
+    list_display = (
+        "username",
+        "email",
+        "date_joined",
+        "last_login",
+        "gdpr_status_badge",
+    )
+    search_fields = ("username", "email")
+    readonly_fields = ("username", "email", "date_joined", "last_login", "is_active")
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[User]:
+        return super().get_queryset(request).filter(is_active=False)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_delete_permission(self, request: HttpRequest, obj: object | None = None) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: object | None = None) -> bool:
+        return False
+
+    @admin.display(description="Статус акаунту")
+    def gdpr_status_badge(self, obj: User) -> str:
+        return format_html(
+            '<span style="background: rgba(239, 68, 68, 0.2); color: #ef4444; '
+            'border: 1px solid #ef4444; padding: 2px 8px; border-radius: 4px; '
+            'font-weight: 600; font-size: 11px;">GDPR видалено</span>'
+        )
 
 
 @admin.register(ChiefInquiry)

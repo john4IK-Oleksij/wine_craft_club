@@ -4,6 +4,7 @@ Global artisan wine marketplace.
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -57,6 +58,10 @@ INSTALLED_APPS: list[str] = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Third-party бібліотеки API та безпеки (Ітерація 9):
+    "rest_framework",
+    "rest_framework_simplejwt",
+    "rest_framework_simplejwt.token_blacklist",
     # Домени Wine Vault:
     "accounts",
     "wines",
@@ -169,7 +174,7 @@ DEFAULT_AUTO_FIELD: str = "django.db.models.BigAutoField"
 # Маршрути автентифікації сомельє
 LOGIN_URL: str = "login"
 LOGIN_REDIRECT_URL: str = "wine-list"  # після входу сомельє потрапляє у свій винний льох
-LOGOUT_REDIRECT_URL: str = "login"     # після виходу повертаємо на форму входу
+LOGOUT_REDIRECT_URL: str = "index"      # після виходу повертаємо на головну сторінку винного льоху
 
 # Session Security & Timeout (Обмеження сесії адмінки та сомельє до 24 годин)
 SESSION_COOKIE_AGE: int = 86400  # 24 години в секундах (24 * 60 * 60)
@@ -194,5 +199,31 @@ if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
     DEFAULT_FROM_EMAIL = "Wine Vault <noreply@wine-vault.local>"
+
+# ==============================================================================
+# REST FRAMEWORK & SIMPLEJWT (ІТЕРАЦІЯ 9)
+# ==============================================================================
+REST_FRAMEWORK: dict[str, Any] = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": (
+        "rest_framework.permissions.IsAuthenticatedOrReadOnly",
+    ),
+    "EXCEPTION_HANDLER": "config.exceptions.rfc9457_exception_handler",
+}
+
+SIMPLE_JWT: dict[str, Any] = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+    "ALGORITHM": "HS256",
+    "SIGNING_KEY": SECRET_KEY,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
 
 

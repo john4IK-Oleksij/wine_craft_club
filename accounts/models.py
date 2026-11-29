@@ -187,3 +187,16 @@ class ChiefInquiry(models.Model):
     def __str__(self) -> str:
         return f"Апеляція #{self.pk}: {self.subject} ({self.get_status_display()})"
 
+
+class DeletedUser(User):
+    """
+    Проксі-модель для окремого відображення та аудиту GDPR-видалених
+    і анонімізованих облікових записів у панелі адміністратора.
+    """
+
+    class Meta:
+        proxy = True
+        verbose_name = "Видалений користувач"
+        verbose_name_plural = "Видалені користувачі (GDPR архів)"
+
+

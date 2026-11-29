@@ -16,7 +16,6 @@ class WineAdmin(admin.ModelAdmin):
         "price",
         "stock",
         "rating",
-        "master_rating",
         "is_active",
         "sommelier",
         "created_at",

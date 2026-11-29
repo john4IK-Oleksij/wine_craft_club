@@ -17,6 +17,7 @@ urlpatterns: list[Any] = [
     path("favicon.ico", RedirectView.as_view(url=static_tag("img/favicon.ico"), permanent=True)),
     path("admin/", admin.site.urls),
     path("accounts/", include("accounts.urls")),
+    path("api/v1/", include("config.api_urls")),
     path("", include("orders.urls")),
     # Демо-маршрути для візуальної перевірки сторінок помилок у dev-режимі:
     path("preview/404/", custom_404_view, name="preview-404"),

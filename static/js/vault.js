@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var isExpanded = toggleBtn.getAttribute("aria-expanded") === "true";
       toggleBtn.setAttribute("aria-expanded", !isExpanded);
       toggleBtn.classList.toggle("vault-burger-btn--active");
+      navMenu.classList.toggle("is-open");
       navMenu.classList.toggle("vault-navigation--open");
     });
   }

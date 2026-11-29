@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.contrib import admin
 
-from .models import Cart, CartItem, Order, OrderItem
+from .models import Order, OrderItem
 
 
 class OrderItemInline(admin.TabularInline):
@@ -69,17 +69,4 @@ class OrderAdmin(admin.ModelAdmin):
     )
 
 
-class CartItemInline(admin.TabularInline):
-    model = CartItem
-    extra = 0
-    readonly_fields = ("wine", "quantity", "added_at")
 
-
-@admin.register(Cart)
-class CartAdmin(admin.ModelAdmin):
-    """Адміністративна панель моніторингу активних кошиків"""
-
-    list_display = ("id", "user", "session_key", "total_quantity", "total_price", "updated_at")
-    search_fields = ("user__username", "session_key")
-    readonly_fields = ("created_at", "updated_at")
-    inlines = (CartItemInline,)
