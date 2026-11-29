@@ -28,44 +28,46 @@
 <!-- Основна робоча зона: конкретно одна повна стаття на сторінці -->
 {% if story %}
   <article class="story-article">
-    <div class="story-article__hero-flex">
+    <!-- Мета-дані статті на всю ширину -->
+    <div class="story-article__top-meta">
+      <span class="story-article__category">{{ story.get_category_display }}</span>
+      <div class="story-article__author-badge-group">
+        <span class="story-article__avatar-badge">М</span>
+        <span class="story-article__author-name">Головний Сомельє: {{ story.author.username }}</span>
+        <span class="story-article__meta-sep">&bull;</span>
+        <span class="story-article__date">{{ story.created_at|date:"d F Y, H:i" }}</span>
+      </div>
+    </div>
+
+    <!-- Заголовок статті на всю ширину -->
+    <h1 class="story-article__title">{{ story.title }}</h1>
+
+    <!-- Рядок: фото обкладинки поряд із коротким вступом/змістом (lead) -->
+    <div class="story-article__lead-row">
       {% if story.has_real_cover %}
         <div class="story-article__cover-thumb-box">
           <img src="{{ story.get_cover_url }}" alt="{{ story.title }}" class="story-article__cover-thumb">
         </div>
       {% endif %}
 
-      <div class="story-article__hero-info">
-        <div class="story-article__top-meta">
-          <span class="story-article__category">{{ story.get_category_display }}</span>
-          <div class="story-article__author-badge-group">
-            <span class="story-article__avatar-badge">М</span>
-            <span class="story-article__author-name">Головний Сомельє: {{ story.author.username }}</span>
-            <span class="story-article__meta-sep">&bull;</span>
-            <span class="story-article__date">{{ story.created_at|date:"d F Y, H:i" }}</span>
-          </div>
+      {% if story.summary %}
+        <div class="story-article__lead">
+          {{ story.summary }}
         </div>
-
-        <h1 class="story-article__title">{{ story.title }}</h1>
-
-        {% if story.summary %}
-          <div class="story-article__lead">
-            {{ story.summary }}
-          </div>
-        {% endif %}
-
-        {% if user.is_superuser or user == story.author %}
-          <div class="story-article__actions">
-            <a href="{% url 'story-update' slug=story.slug %}" class="vault-btn vault-btn--sm vault-btn--secondary">
-              Редагувати
-            </a>
-            <a href="{% url 'story-delete' slug=story.slug %}" class="vault-btn vault-btn--sm vault-btn--danger">
-              Видалити
-            </a>
-          </div>
-        {% endif %}
-      </div>
+      {% endif %}
     </div>
+
+    <!-- Кнопки керування автором/адміном на повну ширину -->
+    {% if user.is_superuser or user == story.author %}
+      <div class="story-article__actions">
+        <a href="{% url 'story-update' slug=story.slug %}" class="vault-btn vault-btn--sm vault-btn--secondary">
+          Редагувати
+        </a>
+        <a href="{% url 'story-delete' slug=story.slug %}" class="vault-btn vault-btn--sm vault-btn--danger">
+          Видалити
+        </a>
+      </div>
+    {% endif %}
 
     <!-- Основний контент статті зі схемою: вступ -> h3 -> p -> h3 -> p -->
     <div class="story-article__content">
