@@ -1,0 +1,21 @@
+{% extends "emails/base_email.html" %}
+
+{% block email_title %}Нова апеляція сомельє — WINE VAULT{% endblock %}
+
+{% block email_content %}
+  <h2 style="color: #f59e0b; margin-top: 0; font-size: 20px;">Шановний Головний Сомельє!</h2>
+  <p>Сомельє <strong>{{ inquiry.sommelier.username }}</strong> надіслав офіційну апеляцію щодо своєї ліцензії:</p>
+
+  <div class="highlight-box">
+    <p style="margin: 0 0 8px 0; font-weight: 700; color: #f59e0b;">Тема: {{ inquiry.subject }}</p>
+    <p style="margin: 0; font-style: italic; color: #fef3c7;">«{{ inquiry.message }}»</p>
+  </div>
+
+  <p>Ви можете ознайомитися з повною справою сомельє та надати резолюцію або розблокувати ліцензію в один клік у кабінеті модерації.</p>
+
+  <center>
+    <a href="{{ site_url }}{% url 'maitre-dashboard' %}" class="btn">
+      Перейти до кабінету модерації
+    </a>
+  </center>
+{% endblock %}

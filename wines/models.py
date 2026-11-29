@@ -255,7 +255,11 @@ class WineStory(models.Model):
     is_published = models.BooleanField(
         default=True,
         db_index=True,
-        verbose_name="Опубліковано",
+        verbose_name="Опубліковано у відкритому доступі",
+        help_text=(
+            "Якщо позначено — стаття видима для всіх гостей. "
+            "Якщо знято — зберігається як приватна чернетка."
+        ),
     )
     created_at = models.DateTimeField(
         auto_now_add=True,

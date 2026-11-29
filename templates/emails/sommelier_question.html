@@ -1,0 +1,20 @@
+{% extends "emails/base_email.html" %}
+
+{% block email_title %}Нове запитання щодо вашого вина — WINE VAULT{% endblock %}
+
+{% block email_content %}
+  <h2 style="color: #f59e0b; margin-top: 0; font-size: 20px;">Вітаємо, майстре {{ sommelier.username }}!</h2>
+  <p>Покупець <strong>{{ question.sender_name }}</strong> поставив запитання щодо вашого авторського вінтажу <strong>«{{ question.wine.title }}»</strong>:</p>
+
+  <div class="highlight-box">
+    <p style="margin: 0; font-style: italic; color: #fef3c7;">«{{ question.question }}»</p>
+  </div>
+
+  <p>Ваша експертна відповідь допоможе поціновувачу вина визначитися із замовленням і з'явиться на сторінці пляшки.</p>
+
+  <center>
+    <a href="{{ site_url }}{{ question.wine.get_absolute_url }}" class="btn">
+      Відповісти на запитання
+    </a>
+  </center>
+{% endblock %}

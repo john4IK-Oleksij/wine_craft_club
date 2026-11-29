@@ -176,3 +176,21 @@ SESSION_COOKIE_HTTPONLY: bool = True
 SESSION_COOKIE_SECURE: bool = not DEBUG
 SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
 
+# ==============================================================================
+# EMAIL NOTIFICATIONS (GMAIL SMTP / CONSOLE FALLBACK) — ІТЕРАЦІЯ 6
+# ==============================================================================
+EMAIL_HOST_USER: str = os.getenv("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD: str = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
+
+if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
+    EMAIL_BACKEND: str = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST: str = "smtp.gmail.com"
+    EMAIL_PORT: int = 587
+    EMAIL_USE_TLS: bool = True
+    EMAIL_TIMEOUT: int = 10
+    DEFAULT_FROM_EMAIL: str = f"Wine Vault <{EMAIL_HOST_USER}>"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+    DEFAULT_FROM_EMAIL = "Wine Vault <noreply@wine-vault.local>"
+
+

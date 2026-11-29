@@ -14,6 +14,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import generic
 
+from config.emails import (
+    notify_buyer_question_answered,
+    notify_sommelier_new_question,
+)
+
 from .forms import WineAnswerForm, WineForm, WineQuestionForm, WineStoryForm
 from .mixins import (
     ActiveSommelierRequiredMixin,
@@ -132,6 +137,7 @@ class WineQuestionCreateView(generic.View):
             if request.user.is_authenticated:
                 question.sender = cast(User, request.user)
             question.save()
+            notify_sommelier_new_question(question)
 
             messages.success(
                 request,
@@ -163,6 +169,7 @@ class WineQuestionAnswerView(LoginRequiredMixin, generic.View):
             ans.is_answered = True
             ans.answered_at = datetime.now(timezone.utc)
             ans.save()
+            notify_buyer_question_answered(ans)
             messages.success(request, "Вашу відповідь успішно збережено та опубліковано!")
         else:
             messages.error(request, "Не вдалося зберегти відповідь. Перевірте текст.")

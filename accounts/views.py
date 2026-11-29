@@ -16,6 +16,11 @@ from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
+from config.emails import (
+    notify_maitre_new_inquiry,
+    notify_sommelier_inquiry_resolution,
+)
+
 from .forms import ChiefInquiryForm, MaitreResolutionForm, VaultUserCreationForm
 from .models import ChiefInquiry, InquiryStatus, SommelierProfile
 
@@ -97,12 +102,15 @@ class ChiefInquiryCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form: BaseModelForm[ChiefInquiry]) -> HttpResponse:
         form.instance.sommelier = cast(User, self.request.user)
+        response = super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
+        if hasattr(self, "object") and self.object:
+            notify_maitre_new_inquiry(self.object)
         messages.success(
             self.request,
             "Вашу апеляцію передано на особистий розгляд Головного Сомельє. "
             "Очікуйте резолюцію в особистому кабінеті.",
         )
-        return super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
+        return response
 
 
 class ChiefInquiryDetailView(LoginRequiredMixin, DetailView):
@@ -201,6 +209,7 @@ class MaitreInquiryResolutionView(LoginRequiredMixin, View):
                 )
 
             inquiry.save()
+            notify_sommelier_inquiry_resolution(inquiry)
 
         return redirect("maitre-dashboard")
 

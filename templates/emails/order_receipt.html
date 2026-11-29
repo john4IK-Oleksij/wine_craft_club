@@ -1,0 +1,24 @@
+{% extends "emails/base_email.html" %}
+
+{% block email_title %}Підтвердження замовлення — WINE VAULT{% endblock %}
+
+{% block email_content %}
+  <h2 style="color: #f59e0b; margin-top: 0; font-size: 20px;">Дякуємо за замовлення, {{ order.buyer.username }}!</h2>
+  <p>Ваше замовлення <strong>#{{ order.id }}</strong> успішно прийнято та передано авторам-сомельє на збирання.</p>
+
+  <div class="highlight-box">
+    <p style="margin: 0 0 6px 0; font-weight: 700; color: #f59e0b;">Деталі доставки:</p>
+    <p style="margin: 0 0 4px 0;">Отримувач: {{ order.recipient_name }} ({{ order.phone }})</p>
+    <p style="margin: 0 0 4px 0;">Місто: {{ order.city }}</p>
+    <p style="margin: 0 0 4px 0;">Спосіб: {{ order.delivery_method }}</p>
+    <p style="margin: 0; font-weight: 700; color: #10b981;">Загальна вартість: {{ order.total_amount }} грн</p>
+  </div>
+
+  <p>Слідкувати за статусом замовлення та номером ТТН ви завжди можете у своєму кабінеті покупця.</p>
+
+  <center>
+    <a href="{{ site_url }}{% url 'profile' %}" class="btn">
+      Переглянути мої замовлення
+    </a>
+  </center>
+{% endblock %}

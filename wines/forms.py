@@ -121,6 +121,21 @@ class WineStoryForm(forms.ModelForm):
             "featured_wine": forms.Select(attrs={"class": "vault-form__select"}),
             "is_published": forms.CheckboxInput(attrs={"class": "vault-form__checkbox"}),
         }
+        help_texts = {
+            "content": (
+                "Порада: розділяйте смислові абзаци порожнім рядком (подвійний Enter). "
+                "Кожен такий блок автоматично відображатиметься як окремий абзац."
+            ),
+            "is_published": (
+                "✓ Якщо позначено: стаття одразу публікується у відкритому "
+                "доступі для всіх гостей.\n"
+                "☐ Якщо знято: стаття зберігається як приватна чернетка "
+                "(видима лише вам для редагування)."
+            ),
+        }
+        labels = {
+            "is_published": "Опублікувати у відкритому доступі для всіх відвідувачів (не чернетка)",
+        }
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)

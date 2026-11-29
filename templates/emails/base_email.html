@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block email_title %}WINE VAULT{% endblock %}</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #120f0d;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #e5dec9;
+    }
+    .wrapper {
+      width: 100%;
+      table-layout: fixed;
+      background-color: #120f0d;
+      padding: 30px 10px;
+    }
+    .main-table {
+      max-width: 600px;
+      margin: 0 auto;
+      background-color: #1a1614;
+      border: 1px solid #d97706;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .header {
+      background-color: #0e0c0a;
+      padding: 24px;
+      text-align: center;
+      border-bottom: 1px solid rgba(217, 119, 6, 0.4);
+    }
+    .brand-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #f59e0b;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin: 0;
+    }
+    .brand-subtitle {
+      font-size: 11px;
+      color: #9ca3af;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin: 4px 0 0 0;
+    }
+    .content {
+      padding: 32px 28px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #e5dec9;
+    }
+    .highlight-box {
+      background-color: rgba(245, 158, 11, 0.08);
+      border-left: 4px solid #f59e0b;
+      padding: 16px 20px;
+      margin: 20px 0;
+      border-radius: 0 6px 6px 0;
+    }
+    .btn {
+      display: inline-block;
+      padding: 12px 26px;
+      background-color: #d97706;
+      color: #ffffff !important;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 14px;
+      border-radius: 6px;
+      margin: 20px 0;
+    }
+    .footer {
+      background-color: #0e0c0a;
+      padding: 20px 24px;
+      text-align: center;
+      font-size: 12px;
+      color: #6b7280;
+      border-top: 1px solid rgba(217, 119, 6, 0.2);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <table class="main-table" width="100%" cellpadding="0" cellspacing="0">
+      <tr>
+        <td class="header">
+          <h1 class="brand-title">WINE VAULT</h1>
+          <p class="brand-subtitle">Закритий маркетплейс авторських вин</p>
+        </td>
+      </tr>
+      <tr>
+        <td class="content">
+          {% block email_content %}{% endblock %}
+        </td>
+      </tr>
+      <tr>
+        <td class="footer">
+          <p style="margin: 0 0 6px 0;">Лист надіслано автоматично системою сповіщень WINE VAULT.</p>
+          <p style="margin: 0;">Якщо ви отримали цей лист помилково, проігноруйте його.</p>
+        </td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>

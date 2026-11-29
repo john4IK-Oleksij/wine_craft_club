@@ -1,8 +1,19 @@
 from django.contrib.auth.models import User
+from django.core import mail
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Role
+from config.emails import (
+    clean_email_subject,
+    notify_buyer_question_answered,
+    notify_maitre_new_inquiry,
+    notify_sommelier_inquiry_resolution,
+    notify_sommelier_new_question,
+    send_vault_email,
+)
+from wines.models import Wine, WineQuestion
+
+from .models import ChiefInquiry, InquiryStatus, Role
 
 
 class AccountsTests(TestCase):
@@ -185,3 +196,132 @@ class AccountsTests(TestCase):
             sommelier.profile.suspension_reason,
             "Порушення регламенту маркування врожаю",
         )
+
+
+class EmailNotificationTests(TestCase):
+    """Тести поштового рушія Gmail SMTP та транзакційних сповіщень (Ітерація 6)"""
+
+    def setUp(self) -> None:
+        self.sommelier = User.objects.create_user(
+            username="pierre_vigneron",
+            email="pierre@winery.fr",
+            password="testpassword123",
+        )
+        self.sommelier.profile.role = Role.SOMMELIER
+        self.sommelier.profile.winery_name = "Château de Test"
+        self.sommelier.profile.save()
+
+        self.maitre = User.objects.create_superuser(
+            username="maitre_alex",
+            email="maitre@wine-vault.local",
+            password="testpassword123",
+        )
+
+        self.wine = Wine.objects.create(
+            title="Grand Test Vintage",
+            winery="Château de Test",
+            region="Bordeaux",
+            year=2020,
+            wine_type="red",
+            grape="Merlot",
+            price=1500.00,
+            sommelier=self.sommelier,
+            is_active=True,
+        )
+
+    def test_clean_email_subject_header_injection_protection(self) -> None:
+        """Перевірка захисту від CRLF ін'єкцій у заголовку листа"""
+        malicious = "Нове замовлення\r\nBcc: hacker@evil.com\nSubject: Spoofed"
+        cleaned = clean_email_subject(malicious)
+        self.assertNotIn("\r", cleaned)
+        self.assertNotIn("\n", cleaned)
+        self.assertEqual(cleaned, "Нове замовлення Bcc: hacker@evil.com Subject: Spoofed")
+
+    def test_send_vault_email_rendered_outbox(self) -> None:
+        """Перевірка відправки багатокомпонентного HTML листа через outbox"""
+        mail.outbox.clear()
+        success = send_vault_email(
+            subject="Тестове сповіщення WINE VAULT",
+            recipient_list=["testuser@domain.com"],
+            template_name="emails/base_email.html",
+            context={},
+        )
+        self.assertTrue(success)
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertEqual(sent.subject, "Тестове сповіщення WINE VAULT")
+        self.assertIn("testuser@domain.com", sent.to)
+        self.assertIn("WINE VAULT", sent.body)
+
+    def test_notify_sommelier_new_question(self) -> None:
+        """Перевірка сповіщення сомельє про нове запитання покупця"""
+        mail.outbox.clear()
+        question = WineQuestion.objects.create(
+            wine=self.wine,
+            sender_name="Олексій",
+            sender_email="buyer@customer.ua",
+            question="Яка оптимальна температура подачі для цього вінтажу?",
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            notify_sommelier_new_question(question)
+
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertIn(self.sommelier.email, sent.to)
+        self.assertIn("Grand Test Vintage", sent.subject)
+        self.assertIn("Олексій", sent.body)
+
+    def test_notify_maitre_new_inquiry(self) -> None:
+        """Перевірка сповіщення Метра про нову апеляцію сомельє"""
+        mail.outbox.clear()
+        inquiry = ChiefInquiry.objects.create(
+            sommelier=self.sommelier,
+            subject="Апеляція щодо оновлення ліцензії",
+            message="Надав усі необхідні сертифікати якості врожаю.",
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            notify_maitre_new_inquiry(inquiry)
+
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertIn(self.maitre.email, sent.to)
+        self.assertIn("Апеляція щодо оновлення ліцензії", sent.subject)
+
+    def test_notify_sommelier_inquiry_resolution(self) -> None:
+        """Перевірка сповіщення сомельє про винесену резолюцію Метра"""
+        mail.outbox.clear()
+        inquiry = ChiefInquiry.objects.create(
+            sommelier=self.sommelier,
+            subject="Апеляція ліцензії",
+            message="Прошу розблокувати.",
+            status=InquiryStatus.RESOLVED,
+            maitre_response="Ліцензію відновлено.",
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            notify_sommelier_inquiry_resolution(inquiry)
+
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertIn(self.sommelier.email, sent.to)
+        self.assertIn("Резолюція Головного Сомельє", sent.subject)
+
+    def test_notify_buyer_question_answered(self) -> None:
+        """Перевірка сповіщення покупця про відповідь майстра"""
+        mail.outbox.clear()
+        question = WineQuestion.objects.create(
+            wine=self.wine,
+            sender_name="Олексій",
+            sender_email="buyer@customer.ua",
+            question="Чи потрібна декантація?",
+            answer="Так, радимо декантувати 30 хвилин перед подачею.",
+            is_answered=True,
+        )
+        with self.captureOnCommitCallbacks(execute=True):
+            notify_buyer_question_answered(question)
+
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertIn("buyer@customer.ua", sent.to)
+        self.assertIn("Відповідь сомельє", sent.subject)
+        self.assertIn("декантувати 30 хвилин", sent.body)
+

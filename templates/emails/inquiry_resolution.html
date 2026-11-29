@@ -1,0 +1,25 @@
+{% extends "emails/base_email.html" %}
+
+{% block email_title %}Резолюція Головного Сомельє — WINE VAULT{% endblock %}
+
+{% block email_content %}
+  <h2 style="color: #f59e0b; margin-top: 0; font-size: 20px;">Вітаємо, {{ inquiry.sommelier.username }}!</h2>
+  <p>Головний Сомельє розглянув вашу апеляцію <strong>«{{ inquiry.subject }}»</strong> та виніс офіційне рішення:</p>
+
+  <div class="highlight-box">
+    <p style="margin: 0 0 8px 0; font-weight: 700; color: {% if inquiry.status == 'resolved' %}#10b981{% else %}#ef4444{% endif %};">
+      Статус: {{ inquiry.get_status_display }}
+    </p>
+    <p style="margin: 0; font-style: italic; color: #fef3c7;">«{{ inquiry.maitre_response }}»</p>
+  </div>
+
+  {% if inquiry.status == 'resolved' %}
+    <p style="color: #10b981; font-weight: 600;">Ваш винний льох та можливість додавати/редагувати вінтажі відновлено!</p>
+  {% endif %}
+
+  <center>
+    <a href="{{ site_url }}{% url 'profile' %}" class="btn">
+      Перейти до особистого кабінету
+    </a>
+  </center>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "emails/base_email.html" %}
+
+{% block email_title %}Відповідь сомельє на ваше запитання — WINE VAULT{% endblock %}
+
+{% block email_content %}
+  <h2 style="color: #f59e0b; margin-top: 0; font-size: 20px;">Вітаємо, {{ question.sender_name }}!</h2>
+  <p>Автор-сомельє <strong>{{ question.wine.sommelier.username }}</strong> надав відповідь на ваше запитання щодо вінтажу <strong>«{{ question.wine.title }}»</strong>:</p>
+
+  <div class="highlight-box">
+    <p style="margin: 0 0 8px 0; color: #9ca3af; font-size: 13px;">Ваше запитання:</p>
+    <p style="margin: 0 0 14px 0; font-style: italic; color: #fef3c7;">«{{ question.question }}»</p>
+    
+    <p style="margin: 0 0 8px 0; color: #f59e0b; font-weight: 700; font-size: 14px;">Відповідь сомельє:</p>
+    <p style="margin: 0; color: #ffffff;">«{{ question.answer }}»</p>
+  </div>
+
+  <center>
+    <a href="{{ site_url }}{{ question.wine.get_absolute_url }}" class="btn">
+      Переглянути вино у маркетплейсі
+    </a>
+  </center>
+{% endblock %}
