@@ -11,6 +11,7 @@ from .models import Role, SommelierProfile
 GROUP_MAITRE = "Метр льоху"
 GROUP_SOMMELIER = "Сомельє"
 GROUP_CLUB_MEMBER = "Член винного клубу"
+GROUP_TECH_ADMIN = "Технічний Адміністратор"
 ALL_VAULT_GROUPS = (GROUP_MAITRE, GROUP_SOMMELIER, GROUP_CLUB_MEMBER)
 
 
@@ -19,6 +20,7 @@ def _ensure_groups_and_permissions() -> dict[str, Group]:
     maitre_group, _ = Group.objects.get_or_create(name=GROUP_MAITRE)
     sommelier_group, _ = Group.objects.get_or_create(name=GROUP_SOMMELIER)
     club_group, _ = Group.objects.get_or_create(name=GROUP_CLUB_MEMBER)
+    tech_admin_group, _ = Group.objects.get_or_create(name=GROUP_TECH_ADMIN)
 
     try:
         wine_ct = ContentType.objects.get(app_label="wines", model="wine")
@@ -35,6 +37,34 @@ def _ensure_groups_and_permissions() -> dict[str, Group]:
         for perm in wine_crud:
             maitre_group.permissions.add(perm)
             sommelier_group.permissions.add(perm)
+
+        # Права Технічного Адміністратора
+        tech_codenames = [
+            "view_blacklistedtoken",
+            "add_blacklistedtoken",
+            "delete_blacklistedtoken",
+            "view_outstandingtoken",
+            "delete_outstandingtoken",
+            "view_logentry",
+            "view_session",
+            "delete_session",
+            "view_user",
+            "change_user",
+            "view_sommelierprofile",
+            "change_sommelierprofile",
+            "view_deleteduser",
+            "view_group",
+            "view_chiefinquiry",
+            "change_chiefinquiry",
+            "view_winequestion",
+            "change_winequestion",
+            "view_wine",
+            "view_winestory",
+            "view_order",
+            "view_orderitem",
+        ]
+        tech_perms = Permission.objects.filter(codename__in=tech_codenames)
+        tech_admin_group.permissions.set(tech_perms)
     except Exception:
         pass
 
@@ -42,6 +72,7 @@ def _ensure_groups_and_permissions() -> dict[str, Group]:
         GROUP_MAITRE: maitre_group,
         GROUP_SOMMELIER: sommelier_group,
         GROUP_CLUB_MEMBER: club_group,
+        GROUP_TECH_ADMIN: tech_admin_group,
     }
 
 
