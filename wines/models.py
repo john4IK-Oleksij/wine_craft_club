@@ -190,3 +190,106 @@ class Wine(models.Model):
 
     def get_absolute_url(self) -> str:
         return reverse("wine-detail", kwargs={"slug": self.slug})
+
+
+class StoryCategory(models.TextChoices):
+    TRIVIA = "trivia", "А чи ви знали?.."
+    PAIRING = "pairing", "Гастрономічні поєднання"
+    HISTORY = "history", "Історія шато та виноробства"
+    TIPS = "tips", "Поради Головного Сомельє"
+
+
+class WineStory(models.Model):
+    """Експертні замітки та історії Головного Сомельє (Ітерація 4)"""
+
+    title = models.CharField(
+        max_length=200,
+        verbose_name="Заголовок статті",
+        help_text="Привабливий заголовок винної історії",
+    )
+    slug = models.SlugField(
+        max_length=255,
+        unique=True,
+        blank=True,
+        db_index=True,
+        verbose_name="URL-слаг",
+    )
+    category = models.CharField(
+        max_length=40,
+        choices=StoryCategory.choices,
+        default=StoryCategory.TRIVIA,
+        verbose_name="Категорія",
+    )
+    summary = models.CharField(
+        max_length=300,
+        verbose_name="Короткий анонс",
+        help_text="Короткий зміст для вітрини та карток (до 300 символів)",
+    )
+    content = models.TextField(
+        verbose_name="Повний текст статті",
+        help_text="Зміст експертної статті від Метра",
+    )
+    cover_image = models.ImageField(
+        upload_to="stories/%Y/%m/",
+        blank=True,
+        null=True,
+        validators=[_validate_wine_image],
+        verbose_name="Обкладинка статті",
+        help_text="Фотографія для статті (до 5 МБ, JPG/PNG/WEBP)",
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="wine_stories",
+        verbose_name="Автор (Метр)",
+    )
+    featured_wine = models.ForeignKey(
+        Wine,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="featured_stories",
+        verbose_name="Рекомендоване вино",
+        help_text="Пляшка з колекції, рекомендована до цієї статті",
+    )
+    is_published = models.BooleanField(
+        default=True,
+        db_index=True,
+        verbose_name="Опубліковано",
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Дата публікації",
+    )
+    updated_at = models.DateTimeField(
+        auto_now=True,
+        verbose_name="Дата оновлення",
+    )
+
+    class Meta:
+        verbose_name = "Винна історія"
+        verbose_name_plural = "Винні історії та факти"
+        ordering = ("-created_at",)
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        if not self.slug:
+            clean_title = _transliterate(self.title)
+            base_slug = slugify(clean_title) or "story"
+            short_uuid = uuid.uuid4().hex[:8]
+            self.slug = f"{base_slug}-{short_uuid}"
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.title} [{self.get_category_display()}]"
+
+    def get_absolute_url(self) -> str:
+        return reverse("blog-detail", kwargs={"slug": self.slug})
+
+    @property
+    def get_cover_url(self) -> str:
+        if self.cover_image:
+            try:
+                return self.cover_image.url
+            except ValueError:
+                pass
+        return static("img/default_wine.png")

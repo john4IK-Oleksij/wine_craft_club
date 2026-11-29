@@ -1,6 +1,8 @@
+from typing import Any
+
 from django import forms
 
-from .models import Wine
+from .models import Wine, WineStory
 
 
 class WineForm(forms.ModelForm):
@@ -69,3 +71,63 @@ class WineForm(forms.ModelForm):
                 }
             ),
         }
+
+
+class WineStoryForm(forms.ModelForm):
+    """Форма публікації та редагування експертної статті Головного Сомельє"""
+
+    class Meta:
+        model = WineStory
+        fields = (
+            "title",
+            "category",
+            "summary",
+            "content",
+            "cover_image",
+            "featured_wine",
+            "is_published",
+        )
+        widgets = {
+            "title": forms.TextInput(
+                attrs={
+                    "class": "vault-form__input",
+                    "placeholder": "Захоплюючий заголовок статті від Метра...",
+                }
+            ),
+            "category": forms.Select(attrs={"class": "vault-form__select"}),
+            "summary": forms.Textarea(
+                attrs={
+                    "class": "vault-form__textarea",
+                    "rows": 3,
+                    "placeholder": "Короткий анонс для карток та вітрини (до 300 символів)...",
+                }
+            ),
+            "content": forms.Textarea(
+                attrs={
+                    "class": "vault-form__textarea",
+                    "rows": 10,
+                    "placeholder": (
+                        "Повний текст експертної статті, таємниці виноробства "
+                        "та дегустаційні факти..."
+                    ),
+                }
+            ),
+            "cover_image": forms.FileInput(
+                attrs={
+                    "class": "vault-form__input",
+                    "accept": ".jpg,.jpeg,.png,.webp",
+                }
+            ),
+            "featured_wine": forms.Select(attrs={"class": "vault-form__select"}),
+            "is_published": forms.CheckboxInput(attrs={"class": "vault-form__checkbox"}),
+        }
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        # У випадаючому списку показуємо виключно активні пляшки
+        self.fields["featured_wine"].queryset = (
+            Wine.objects.filter(is_active=True).select_related("sommelier")
+        )
+        self.fields["featured_wine"].empty_label = "— Без рекомендованої пляшки —"
+
+

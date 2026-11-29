@@ -8,6 +8,15 @@ urlpatterns: list[URLPattern] = [
     path("", views.MarketplaceIndexView.as_view(), name="index"),
     path("wines/<slug:slug>/", views.WineDetailView.as_view(), name="wine-detail"),
     path("wine/<int:pk>/", views.WineDetailView.as_view(), name="wine-detail"),
+    # Блог Головного Сомельє («А чи ви знали?..» — Ітерація 4)
+    path("blog/", views.BlogArticleView.as_view(), name="blog"),
+    path("blog/new/", views.WineStoryCreateView.as_view(), name="story-create"),
+    path("blog/<slug:slug>/", views.BlogArticleView.as_view(), name="blog-detail"),
+    path("blog/<slug:slug>/edit/", views.WineStoryUpdateView.as_view(), name="story-update"),
+    path("blog/<slug:slug>/delete/", views.WineStoryDeleteView.as_view(), name="story-delete"),
+    # Псевдонім для зворотної сумісності
+    path("stories/<slug:slug>/", views.BlogArticleView.as_view(), name="story-detail"),
+
     # Особистий льох сомельє (CRUD на базі OwnedWineMixin)
     path("cellar/", views.WineListView.as_view(), name="wine-list"),
     path("cellar/new/", views.WineCreateView.as_view(), name="wine-create"),
@@ -16,3 +25,4 @@ urlpatterns: list[URLPattern] = [
     # Зведена відомість для Головного сомельє / Куратора
     path("overview/", views.CellarOverviewView.as_view(), name="cellar-overview"),
 ]
+

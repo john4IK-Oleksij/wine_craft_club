@@ -33,6 +33,9 @@
           <li class="vault-menu__item">
             <a href="{% url 'index' %}" class="vault-menu__link">Вітрина</a>
           </li>
+          <li class="vault-menu__item">
+            <a href="{% url 'blog' %}" class="vault-menu__link">Блог</a>
+          </li>
           {% if user.is_authenticated %}
             <!-- Сторінки виключно для авторизованого винороба / сомельє -->
             {% if user.profile.is_sommelier %}
@@ -41,6 +44,15 @@
               </li>
               <li class="vault-menu__item">
                 <a href="{% url 'wine-create' %}" class="vault-menu__link">+ Додати врожай</a>
+              </li>
+            {% endif %}
+
+            <!-- Додавання статей виключно для Головного сомельє (Метра) -->
+            {% if user.profile.is_chief_sommelier %}
+              <li class="vault-menu__item">
+                <a href="{% url 'story-create' %}" class="vault-menu__link vault-menu__link--curator">
+                  + Нова стаття
+                </a>
               </li>
             {% endif %}
 
@@ -60,7 +72,9 @@
             <!-- Блок користувача з динамічною роллю та вихід (через безпечний POST) -->
             <li class="vault-menu__item vault-menu__user-box">
               <a href="{% url 'profile' %}" class="vault-menu__user-badge">
-                {% if user.profile.is_sommelier %}
+                {% if user.profile.is_chief_sommelier %}
+                  Метр:
+                {% elif user.profile.is_sommelier %}
                   Сомельє:
                 {% else %}
                   Покупець:

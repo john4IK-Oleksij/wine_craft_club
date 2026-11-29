@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Wine
+from .models import StoryCategory, Wine, WineStory
 
 
 class WineVaultSecurityTests(TestCase):
@@ -337,3 +337,171 @@ class WineStockAndMasterRatingTests(TestCase):
         )
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.cleaned_data["stock"], 10)
+
+
+class WineStoryTests(TestCase):
+    """Тести для функціоналу «А чи ви знали?..» (WineStory) — Ітерація 4"""
+
+    def setUp(self) -> None:
+        self.buyer = User.objects.create_user(
+            username="buyer_user",
+            password="pass_buyer_123",
+        )
+        self.buyer.profile.role = "buyer"
+        self.buyer.profile.save()
+
+        self.sommelier = User.objects.create_user(
+            username="sommelier_regular",
+            password="pass_sommelier_123",
+        )
+        self.sommelier.profile.role = "sommelier"
+        self.sommelier.profile.save()
+
+        self.chief = User.objects.create_user(
+            username="chief_maitre",
+            password="pass_chief_123",
+        )
+        self.chief.profile.role = "chief"
+        self.chief.profile.save()
+
+        self.wine = Wine.objects.create(
+            title="Château d'Yquem Sauternes",
+            winery="Château d'Yquem",
+            region="Bordeaux, France",
+            year=2010,
+            wine_type="dessert",
+            grape="Semillon, Sauvignon Blanc",
+            price=Decimal("450.00"),
+            rating=99,
+            sommelier=self.sommelier,
+        )
+
+        self.story = WineStory.objects.create(
+            title="Чому витримане вино має осад?",
+            category=StoryCategory.TRIVIA,
+            summary="Винний камінь та таніни: ознака благородства чи дефект?",
+            content="Осад у пляшці старого вінтажу свідчить про природну еволюцію вина...",
+            author=self.chief,
+            featured_wine=self.wine,
+            is_published=True,
+        )
+
+    def test_wine_story_slug_and_absolute_url(self) -> None:
+        """Слаг генерується автоматично з транслітерацією та унікальним суфіксом"""
+        self.assertTrue(self.story.slug.startswith("chomu-vytrymane-vyno-maye-osad-"))
+        self.assertEqual(
+            self.story.get_absolute_url(),
+            reverse("blog-detail", kwargs={"slug": self.story.slug}),
+        )
+
+    def test_blog_view_and_three_card_pagination(self) -> None:
+        """Сторінка блогу відображає одну повну статтю та 3 плитки з пагінацією внизу"""
+        # Створюємо 4 додаткові опубліковані статті
+        for i in range(1, 5):
+            WineStory.objects.create(
+                title=f"Цікавий факт #{i}",
+                category=StoryCategory.TRIVIA,
+                summary=f"Короткий опис для картки #{i}",
+                content=f"Повний текст статті #{i}...",
+                author=self.chief,
+                is_published=True,
+            )
+
+        # 1. Доступ до /blog/ показує найсвіжішу статтю в повному обсязі
+        response = self.client.get(reverse("blog"))
+        self.assertEqual(response.status_code, 200)
+        # Перевірка специфічного заголовка з підзаголовком у span
+        self.assertContains(response, "А чи ви знали?..")
+        self.assertContains(
+            response,
+            "Цікаві відомості про вино, виноробство, винні регіони, традиції",
+        )
+        # Перевірка наявності блоку «Дивитися більше статей»
+        self.assertContains(response, "Дивитися більше статей")
+        # На першій сторінці рівно 3 плитки інших статей
+        self.assertEqual(len(response.context["other_stories"]), 3)
+        self.assertTrue(response.context["is_paginated"])
+
+        # 2. Перехід на другу сторінку пагінації ?page=2
+        resp_page2 = self.client.get(reverse("blog") + "?page=2")
+        self.assertEqual(resp_page2.status_code, 200)
+        self.assertEqual(len(resp_page2.context["other_stories"]), 1)
+
+    def test_wine_story_detail_view_includes_featured_wine(self) -> None:
+        """Детальна сторінка статті показує рекомендовану пляшку"""
+        response = self.client.get(self.story.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Чому витримане вино має осад?")
+        self.assertContains(response, "Château d&#x27;Yquem Sauternes")
+        self.assertContains(response, "Рекомендована пляшка до цієї історії")
+
+    def test_story_creation_permissions(self) -> None:
+        """Лише Головний Сомельє або Адмін може створити статтю"""
+        create_url = reverse("story-create")
+
+        # 1. Анонімний користувач -> редирект на логін
+        anon_resp = self.client.get(create_url)
+        self.assertEqual(anon_resp.status_code, 302)
+        self.assertIn("/accounts/login/", anon_resp.headers["Location"])
+
+        # 2. Покупець -> редирект з помилкою доступу
+        self.client.force_login(self.buyer)
+        buyer_resp = self.client.get(create_url)
+        self.assertEqual(buyer_resp.status_code, 302)
+        self.assertEqual(buyer_resp.headers["Location"], reverse("blog"))
+
+        # 3. Звичайний сомельє -> редирект з помилкою доступу
+        self.client.force_login(self.sommelier)
+        somm_resp = self.client.get(create_url)
+        self.assertEqual(somm_resp.status_code, 302)
+        self.assertEqual(somm_resp.headers["Location"], reverse("blog"))
+
+        # 4. Головний сомельє (Метр) -> успішний доступ 200
+        self.client.force_login(self.chief)
+        chief_resp = self.client.get(create_url)
+        self.assertEqual(chief_resp.status_code, 200)
+
+        # 5. Успішне створення статті Метром
+        post_resp = self.client.post(
+            create_url,
+            data={
+                "title": "Ідеальна температура подачі Бургундії",
+                "category": StoryCategory.TIPS,
+                "summary": "Чому піно нуар не любить занадто високих температур",
+                "content": (
+                    "Оптимальна температура для червоної Бургундії становить "
+                    "14-16 градусів..."
+                ),
+                "featured_wine": self.wine.pk,
+                "is_published": True,
+            },
+        )
+        self.assertEqual(post_resp.status_code, 302)
+        new_story = WineStory.objects.get(title="Ідеальна температура подачі Бургундії")
+        self.assertEqual(new_story.author, self.chief)
+        self.assertEqual(new_story.featured_wine, self.wine)
+
+    def test_story_update_and_delete_by_chief(self) -> None:
+        """Метр може редагувати та видаляти свої публікації"""
+        self.client.force_login(self.chief)
+
+        update_url = reverse("story-update", kwargs={"slug": self.story.slug})
+        upd_resp = self.client.post(
+            update_url,
+            data={
+                "title": "Чому витримане вино має осад? (Оновлено)",
+                "category": StoryCategory.TRIVIA,
+                "summary": self.story.summary,
+                "content": self.story.content,
+                "is_published": True,
+            },
+        )
+        self.assertEqual(upd_resp.status_code, 302)
+        self.story.refresh_from_db()
+        self.assertEqual(self.story.title, "Чому витримане вино має осад? (Оновлено)")
+
+        delete_url = reverse("story-delete", kwargs={"slug": self.story.slug})
+        del_resp = self.client.post(delete_url)
+        self.assertEqual(del_resp.status_code, 302)
+        self.assertFalse(WineStory.objects.filter(pk=self.story.pk).exists())
+

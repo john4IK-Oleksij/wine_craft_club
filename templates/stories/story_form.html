@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}
+  {% if object %}Редагування статті: {{ object.title }}{% else %}Нова винна історія від Метра{% endif %} - WINE VAULT
+{% endblock %}
+
+{% block content %}
+<div class="vault-auth-container">
+  <div class="vault-card vault-card--wide">
+    <div class="story-form-header">
+      <span class="story-form-header__badge">Кабінет Головного Сомельє</span>
+      <h1 class="vault-card__title">
+        {% if object %}Редагування статті{% else %}Публікація винної історії{% endif %}
+      </h1>
+      <p class="vault-card__subtitle">
+        {% if object %}
+          Оновіть текст, заголовок або рекомендацію вина для «{{ object.title }}»
+        {% else %}
+          Поділіться професійними секретами, гастрономічними відкриттями чи історичними фактами про виноробство
+        {% endif %}
+      </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="vault-form" novalidate>
+      {% csrf_token %}
+
+      {% for field in form %}
+        <div class="vault-form__group {% if field.name == 'is_published' %}vault-form__group--checkbox{% endif %}">
+          {% if field.name == 'is_published' %}
+            <label for="{{ field.id_for_label }}" class="vault-form__label vault-form__label--checkbox">
+              {{ field }}
+              <span class="vault-form__checkbox-text">{{ field.label }}</span>
+            </label>
+          {% else %}
+            <label for="{{ field.id_for_label }}" class="vault-form__label">{{ field.label }}</label>
+            {{ field }}
+          {% endif %}
+
+          {% if field.help_text %}
+            <span class="vault-form__helptext">{{ field.help_text }}</span>
+          {% endif %}
+
+          {% for error in field.errors %}
+            <span class="vault-form__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      <div class="vault-form__actions">
+        <button type="submit" class="vault-btn vault-btn--primary">
+          {% if object %}Зберегти зміни{% else %}Опублікувати статтю{% endif %}
+        </button>
+        {% if object %}
+          <a href="{{ object.get_absolute_url }}" class="vault-btn vault-btn--secondary">Скасувати</a>
+        {% else %}
+          <a href="{% url 'blog' %}" class="vault-btn vault-btn--secondary">Скасувати</a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
