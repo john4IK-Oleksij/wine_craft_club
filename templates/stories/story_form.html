@@ -31,6 +31,13 @@
               {{ field }}
               <span class="vault-form__checkbox-text">{{ field.label }}</span>
             </label>
+          {% elif field.name == 'cover_image' %}
+            <label for="{{ field.id_for_label }}" class="vault-form__label">{{ field.label }}</label>
+            {{ field }}
+            <div class="story-form__cover-preview-box" id="story-cover-preview-box" style="margin-top: 10px; display: {% if object and object.has_real_cover %}block{% else %}none{% endif %};">
+              <span style="font-size: 12px; color: #9e9689; display: block; margin-bottom: 6px;">Мініатюра обкладинки:</span>
+              <img id="story-cover-preview-img" src="{% if object and object.has_real_cover %}{{ object.get_cover_url }}{% endif %}" alt="Попередній перегляд обкладинки" style="max-width: 220px; max-height: 140px; border-radius: 8px; border: 1px solid rgba(216, 154, 22, 0.4); object-fit: cover;">
+            </div>
           {% else %}
             <label for="{{ field.id_for_label }}" class="vault-form__label">{{ field.label }}</label>
             {{ field }}
@@ -59,4 +66,28 @@
     </form>
   </div>
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.querySelector('input[type="file"][name="cover_image"]');
+    const previewBox = document.getElementById('story-cover-preview-box');
+    const previewImg = document.getElementById('story-cover-preview-img');
+
+    if (fileInput && previewBox && previewImg) {
+      fileInput.addEventListener('change', function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            if (evt.target && evt.target.result) {
+              previewImg.src = evt.target.result;
+              previewBox.style.display = 'block';
+            }
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+  });
+</script>
 {% endblock %}

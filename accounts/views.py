@@ -247,6 +247,40 @@ class MaitreReinstateSommelierView(LoginRequiredMixin, View):
         return redirect("maitre-dashboard")
 
 
+class MaitreToggleSommelierSuspensionView(LoginRequiredMixin, View):
+    """Швидке блокування або відновлення ліцензії сомельє Куратором в один клік"""
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        user = request.user
+        profile = getattr(user, "profile", None)
+        is_super = bool(getattr(user, "is_superuser", False))
+        if not is_super and not (profile and profile.is_chief_sommelier):
+            messages.error(request, "Дія доступна виключно для Головного Сомельє / Куратора.")
+            return redirect("profile")
+
+        somm_profile = get_object_or_404(SommelierProfile, pk=pk)
+        somm_profile.is_suspended = not somm_profile.is_suspended
+        if somm_profile.is_suspended:
+            somm_profile.suspension_reason = "Призупинено Куратором у Зведеному Реєстрі вин"
+            messages.warning(
+                request,
+                f"Ліцензію сомельє {somm_profile.user.username} заморожено "
+                "(заблоковано створення/редагування вин).",
+            )
+        else:
+            somm_profile.suspension_reason = ""
+            messages.success(
+                request,
+                f"Ліцензію сомельє {somm_profile.user.username} повністю відновлено!",
+            )
+        somm_profile.save(update_fields=["is_suspended", "suspension_reason"])
+
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
+        if next_url:
+            return redirect(next_url)
+        return redirect("cellar-overview")
+
+
 
 class DeleteAccountView(LoginRequiredMixin, View):
     """

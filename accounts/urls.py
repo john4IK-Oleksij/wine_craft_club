@@ -11,6 +11,7 @@ from .views import (
     MaitreInquiryResolutionView,
     MaitreModerationDashboardView,
     MaitreReinstateSommelierView,
+    MaitreToggleSommelierSuspensionView,
     ProfileView,
     SignUpView,
 )
@@ -38,6 +39,11 @@ urlpatterns: list[Any] = [
         "moderation/sommelier/<int:pk>/reinstate/",
         MaitreReinstateSommelierView.as_view(),
         name="sommelier-reinstate",
+    ),
+    path(
+        "moderation/sommelier/<int:pk>/toggle-suspension/",
+        MaitreToggleSommelierSuspensionView.as_view(),
+        name="sommelier-toggle-suspension",
     ),
 ]
 

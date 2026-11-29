@@ -5,8 +5,17 @@
 {% block content %}
 <div class="vault-toolbar">
   <div class="vault-toolbar__header">
-    <h1 class="vault-title">Зведений Реєстр Куратора</h1>
-    <p class="vault-card__subtitle">Повний огляд винних колекцій усіх сомельє платформи WINE VAULT</p>
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <h1 class="vault-title">Зведений Реєстр Куратора</h1>
+        <p class="vault-card__subtitle">Повний огляд та модерація винних колекцій усіх сомельє платформи WINE VAULT</p>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <a href="{% url 'maitre-dashboard' %}" class="vault-btn vault-btn--secondary vault-btn--sm">
+          🛡️ Кабінет модерації та апеляцій
+        </a>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -16,31 +25,112 @@
       <thead class="vault-table__head">
         <tr class="vault-table__row">
           <th class="vault-table__th">Назва вина</th>
-          <th class="vault-table__th">Виноробня</th>
-          <th class="vault-table__th">Регіон</th>
-          <th class="vault-table__th">Рік</th>
-          <th class="vault-table__th">Тип</th>
-          <th class="vault-table__th">Сорт</th>
-          <th class="vault-table__th">Оцінка</th>
+          <th class="vault-table__th">Виноробня / Теруар</th>
+          <th class="vault-table__th">Рік / Сорт</th>
+          <th class="vault-table__th">Оцінка (Сом/Метр)</th>
           <th class="vault-table__th">Ціна</th>
           <th class="vault-table__th">Сомельє</th>
+          <th class="vault-table__th">Статус продажу</th>
+          <th class="vault-table__th" style="text-align: right;">Дії Куратора</th>
         </tr>
       </thead>
       <tbody class="vault-table__body">
         {% for wine in object_list %}
-          <tr class="vault-table__row">
+          <tr class="vault-table__row {% if not wine.is_active %}vault-table__row--inactive{% endif %}">
             <td class="vault-table__td vault-table__td--title">
-              <strong class="vault-table__title">{{ wine.title }}</strong>
+              <a href="{{ wine.get_absolute_url }}" class="vault-table__title-link" style="color: #f3e7c3; text-decoration: none; font-weight: 700;">
+                {{ wine.title }}
+              </a>
+              <div><span class="wine-card__badge" style="font-size: 11px;">{{ wine.get_wine_type_display }}</span></div>
             </td>
-            <td class="vault-table__td">{{ wine.winery }}</td>
-            <td class="vault-table__td">{{ wine.region }}</td>
-            <td class="vault-table__td">{{ wine.year }}</td>
-            <td class="vault-table__td"><span class="wine-card__badge">{{ wine.get_wine_type_display }}</span></td>
-            <td class="vault-table__td">{{ wine.grape }}</td>
-            <td class="vault-table__td">{{ wine.rating }}/100</td>
+            <td class="vault-table__td">
+              <strong>{{ wine.winery }}</strong>
+              <div style="font-size: 12px; color: #9e9689;">{{ wine.region }}</div>
+            </td>
+            <td class="vault-table__td">
+              <div>{{ wine.year }} р.</div>
+              <div style="font-size: 12px; color: #9e9689;">{{ wine.grape }}</div>
+            </td>
+            <td class="vault-table__td">
+              <div>Сом: <strong>{{ wine.rating }}/100</strong></div>
+              <div style="font-size: 12px;">
+                {% if wine.master_rating %}
+                  Метр: <strong style="color: #d89a16;">{{ wine.master_rating }}/100</strong>
+                {% else %}
+                  <span style="color: #9e9689; font-style: italic;">Без оцінки</span>
+                {% endif %}
+              </div>
+            </td>
             <td class="vault-table__td">&euro;{{ wine.price }}</td>
             <td class="vault-table__td vault-table__td--author">
               <strong class="vault-table__sommelier">{{ wine.sommelier.username }}</strong>
+              <div>
+                {% if wine.sommelier.profile.is_suspended %}
+                  <span style="display: inline-block; padding: 2px 6px; border-radius: 4px; background: rgba(239, 68, 68, 0.2); color: #ef4444; font-size: 11px; font-weight: 600;">
+                    Заблоковано
+                  </span>
+                {% else %}
+                  <span style="display: inline-block; padding: 2px 6px; border-radius: 4px; background: rgba(16, 185, 129, 0.2); color: #10b981; font-size: 11px;">
+                    Активний
+                  </span>
+                {% endif %}
+              </div>
+            </td>
+            <td class="vault-table__td">
+              {% if wine.is_active %}
+                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; font-size: 12px; font-weight: 600;">
+                  ● У продажу
+                </span>
+              {% else %}
+                <span style="display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 4px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 12px; font-weight: 600;">
+                  ⛔ СТОП-продаж
+                </span>
+              {% endif %}
+            </td>
+            <td class="vault-table__td" style="text-align: right;">
+              <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end;">
+                <!-- Кнопка СТОП-продаж або Повернути в продаж -->
+                <form method="post" action="{% url 'wine-toggle-active' slug=wine.slug %}" style="display: inline;">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  {% if wine.is_active %}
+                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--danger" style="font-size: 11px; padding: 4px 10px;" title="Зняти пляшку з публічної вітрини">
+                      ⛔ СТОП-продаж
+                    </button>
+                  {% else %}
+                    <button type="submit" class="vault-btn vault-btn--sm" style="font-size: 11px; padding: 4px 10px; background: #10b981; color: #fff; border: none;" title="Повернути пляшку на вітрину">
+                      ✓ У продаж
+                    </button>
+                  {% endif %}
+                </form>
+
+                <!-- Оцінка Метра прямо з реєстру -->
+                <form method="post" action="{% url 'wine-master-rating' slug=wine.slug %}" style="display: inline-flex; gap: 4px; align-items: center;">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                  <input type="number" min="1" max="100" name="master_rating" value="{{ wine.master_rating|default:'' }}" placeholder="1-100" style="width: 58px; padding: 3px 6px; font-size: 11px; background: #1a1613; border: 1px solid rgba(217, 119, 6, 0.3); color: #f3e7c3; border-radius: 4px;" required>
+                  <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary" style="font-size: 11px; padding: 4px 8px;" title="Зберегти оцінку Метра">
+                    ★ Оцінити
+                  </button>
+                </form>
+
+                <!-- Блокування або розблокування сомельє -->
+                {% if wine.sommelier.profile %}
+                  <form method="post" action="{% url 'sommelier-toggle-suspension' pk=wine.sommelier.profile.pk %}" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    {% if wine.sommelier.profile.is_suspended %}
+                      <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary" style="font-size: 11px; padding: 3px 8px;" title="Відновити сомельє">
+                        🟢 Розблокувати автора
+                      </button>
+                    {% else %}
+                      <button type="submit" class="vault-btn vault-btn--sm" style="font-size: 11px; padding: 3px 8px; background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444;" title="Заморозити ліцензію сомельє">
+                        🔒 Блокувати автора
+                      </button>
+                    {% endif %}
+                  </form>
+                {% endif %}
+              </div>
             </td>
           </tr>
         {% endfor %}

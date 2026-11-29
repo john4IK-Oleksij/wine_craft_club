@@ -186,6 +186,80 @@ class CellarOverviewView(PermissionRequiredMixin, generic.ListView):
     permission_required = "wines.view_all_wines"
     paginate_by = 15
 
+    def get_queryset(self) -> QuerySet[Wine]:
+        return (
+            Wine.objects.select_related("sommelier__profile")
+            .order_by("-created_at")
+        )
+
+
+class WineToggleActiveView(LoginRequiredMixin, generic.View):
+    """Швидке призупинення або відновлення продажу вина Куратором (СТОП-продаж)"""
+
+    def post(self, request: HttpRequest, slug: str) -> HttpResponse:
+        user = request.user
+        profile = getattr(user, "profile", None)
+        is_chief_or_admin = bool(getattr(user, "is_superuser", False)) or bool(
+            profile and profile.is_chief_sommelier
+        )
+        if not is_chief_or_admin and not user.has_perm("wines.change_wine"):
+            messages.error(request, "Дія призупинення продажу доступна виключно Куратору.")
+            return redirect("index")
+
+        wine = get_object_or_404(Wine, slug=slug)
+        wine.is_active = not wine.is_active
+        wine.save(update_fields=["is_active"])
+
+        if wine.is_active:
+            messages.success(
+                request, f"Вино «{wine.title}» повернуто до продажу на вітрині."
+            )
+        else:
+            messages.warning(
+                request, f"Вино «{wine.title}» знято з продажу (СТОП-продаж активовано)."
+            )
+
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
+        if next_url:
+            return redirect(next_url)
+        return redirect("cellar-overview")
+
+
+class WineMasterRatingView(LoginRequiredMixin, generic.View):
+    """Встановлення або оновлення оцінки Метра (1-100) безпосередньо Куратором"""
+
+    def post(self, request: HttpRequest, slug: str) -> HttpResponse:
+        user = request.user
+        profile = getattr(user, "profile", None)
+        is_chief_or_admin = bool(getattr(user, "is_superuser", False)) or bool(
+            profile and profile.is_chief_sommelier
+        )
+        if not is_chief_or_admin:
+            messages.error(request, "Оцінювати якість вин має право лише Головний Сомельє.")
+            return redirect("index")
+
+        wine = get_object_or_404(Wine, slug=slug)
+        raw_rating = request.POST.get("master_rating", "").strip()
+
+        try:
+            rating_val = int(raw_rating)
+            if 1 <= rating_val <= 100:
+                wine.master_rating = rating_val
+                wine.save(update_fields=["master_rating"])
+                messages.success(
+                    request,
+                    f"Оцінку Метра ({rating_val}/100) для вина «{wine.title}» успішно зафіксовано!",
+                )
+            else:
+                messages.error(request, "Оцінка Метра повинна бути в діапазоні від 1 до 100.")
+        except (ValueError, TypeError):
+            messages.error(request, "Будь ласка, вкажіть коректне число для оцінки Метра.")
+
+        next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
+        if next_url:
+            return redirect(next_url)
+        return redirect("cellar-overview")
+
 
 # ==============================================================================
 # ІТЕРАЦІЯ 4: «А ЧИ ВИ ЗНАЛИ?..» (WineStory) — ЕКСПЕРТНИЙ БЛОГ МЕТРА

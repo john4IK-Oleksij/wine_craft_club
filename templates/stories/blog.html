@@ -28,18 +28,31 @@
 <!-- Основна робоча зона: конкретно одна повна стаття на сторінці -->
 {% if story %}
   <article class="story-article">
-    <header class="story-article__header">
-      <span class="story-article__category">{{ story.get_category_display }}</span>
-      <h2 class="story-article__title">{{ story.title }}</h2>
+    <div class="story-article__hero-flex">
+      {% if story.has_real_cover %}
+        <div class="story-article__cover-thumb-box">
+          <img src="{{ story.get_cover_url }}" alt="{{ story.title }}" class="story-article__cover-thumb">
+        </div>
+      {% endif %}
 
-      <div class="story-article__meta-bar">
-        <div class="story-article__author-info">
-          <span class="story-article__avatar-badge">М</span>
-          <div class="story-article__author-details">
+      <div class="story-article__hero-info">
+        <div class="story-article__top-meta">
+          <span class="story-article__category">{{ story.get_category_display }}</span>
+          <div class="story-article__author-badge-group">
+            <span class="story-article__avatar-badge">М</span>
             <span class="story-article__author-name">Головний Сомельє: {{ story.author.username }}</span>
-            <span class="story-article__date">Опубліковано: {{ story.created_at|date:"d F Y, H:i" }}</span>
+            <span class="story-article__meta-sep">&bull;</span>
+            <span class="story-article__date">{{ story.created_at|date:"d F Y, H:i" }}</span>
           </div>
         </div>
+
+        <h1 class="story-article__title">{{ story.title }}</h1>
+
+        {% if story.summary %}
+          <div class="story-article__lead">
+            {{ story.summary }}
+          </div>
+        {% endif %}
 
         {% if user.is_superuser or user == story.author %}
           <div class="story-article__actions">
@@ -52,20 +65,11 @@
           </div>
         {% endif %}
       </div>
-    </header>
-
-    {% if story.cover_image %}
-      <div class="story-article__cover-container">
-        <img src="{{ story.cover_image.url }}" alt="{{ story.title }}" class="story-article__cover-img">
-      </div>
-    {% endif %}
-
-    <div class="story-article__lead">
-      {{ story.summary }}
     </div>
 
+    <!-- Основний контент статті зі схемою: вступ -> h3 -> p -> h3 -> p -->
     <div class="story-article__content">
-      {{ story.content|linebreaks }}
+      {{ story.formatted_content }}
     </div>
 
     <!-- Рекомендована пляшка вина від Метра (Підпункт 4.3 ROADMAP) -->

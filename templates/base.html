@@ -7,7 +7,7 @@
   <title>{% block title %}WINE VAULT - Винний Склеп Авторських Вин{% endblock %}</title>
   
   <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}?v=4" class="vault-favicon">
-  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=12" class="vault-stylesheet">
+  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=13" class="vault-stylesheet">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="vault-body {% block body_class %}{% endblock %}">
@@ -81,11 +81,7 @@
               </li>
             {% endif %}
 
-            <li class="vault-menu__item">
-              <a href="{% url 'profile' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'profile' %}vault-menu__link--active{% endif %}">Профіль</a>
-            </li>
-
-            <!-- Блок користувача з динамічною роллю та вихід (через безпечний POST) -->
+            <!-- Блок користувача з динамічною роллю (є посиланням на профіль) та вихід -->
             <li class="vault-menu__item vault-menu__user-box">
               <a href="{% url 'profile' %}" class="vault-menu__user-badge">
                 {% if user.profile.is_chief_sommelier %}

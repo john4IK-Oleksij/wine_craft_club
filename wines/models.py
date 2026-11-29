@@ -1,3 +1,4 @@
+import re
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -9,6 +10,8 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 
 
@@ -319,6 +322,52 @@ class WineStory(models.Model):
             except ValueError:
                 pass
         return ""
+
+    @property
+    def formatted_content(self) -> str:
+        """Форматує текст статті за схемою: h3 підзаголовки, абзаци p та цитати"""
+        if not self.content:
+            return ""
+
+        raw_blocks = re.split(r"\n\s*\n", self.content.strip())
+        html_blocks: list[str] = []
+
+        for block in raw_blocks:
+            block = block.strip()
+            if not block:
+                continue
+
+            # 1. Підзаголовок Markdown (### ...) або h2 (## ...)
+            m_h3 = re.match(r"^#{2,3}\s+(.+)$", block)
+            # 2. Вже оформлений HTML <h3> або <h2>
+            m_html_h = re.match(r"^<h[23][^>]*>(.+?)</h[23]>$", block, re.IGNORECASE)
+            # 3. Короткий окремий рядок без розділових знаків (підзаголовок)
+            is_implicit_sub = (
+                len(block.splitlines()) == 1
+                and len(block) < 70
+                and not block.endswith((".", ",", ";", ":", "!", "?"))
+                and not block.startswith(("<", "http", "www"))
+            )
+
+            if m_h3:
+                h_text = escape(m_h3.group(1).strip())
+                html_blocks.append(f'<h3 class="story-article__subtitle">{h_text}</h3>')
+            elif m_html_h:
+                h_text = escape(m_html_h.group(1).strip())
+                html_blocks.append(f'<h3 class="story-article__subtitle">{h_text}</h3>')
+            elif is_implicit_sub:
+                h_text = escape(block)
+                html_blocks.append(f'<h3 class="story-article__subtitle">{h_text}</h3>')
+            elif block.startswith(">"):
+                quote_text = escape(block.lstrip("> \t"))
+                html_blocks.append(
+                    f'<blockquote class="story-article__quote">{quote_text}</blockquote>'
+                )
+            else:
+                p_text = escape(block).replace("\n", "<br>")
+                html_blocks.append(f'<p class="story-article__paragraph">{p_text}</p>')
+
+        return mark_safe("\n".join(html_blocks))
 
 
 class WineQuestion(models.Model):

@@ -33,7 +33,17 @@ urlpatterns: list[URLPattern] = [
     path("cellar/new/", views.WineCreateView.as_view(), name="wine-create"),
     path("cellar/<int:pk>/edit/", views.WineUpdateView.as_view(), name="wine-update"),
     path("cellar/<int:pk>/delete/", views.WineDeleteView.as_view(), name="wine-delete"),
-    # Зведена відомість для Головного сомельє / Куратора
+    # Зведена відомість та управління для Головного сомельє / Куратора
     path("overview/", views.CellarOverviewView.as_view(), name="cellar-overview"),
+    path(
+        "wines/<slug:slug>/toggle-active/",
+        views.WineToggleActiveView.as_view(),
+        name="wine-toggle-active",
+    ),
+    path(
+        "wines/<slug:slug>/master-rating/",
+        views.WineMasterRatingView.as_view(),
+        name="wine-master-rating",
+    ),
 ]
 
