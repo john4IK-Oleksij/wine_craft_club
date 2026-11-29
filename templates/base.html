@@ -50,9 +50,6 @@
               <li class="vault-menu__item">
                 <a href="{% url 'wine-list' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'wine-list' %}vault-menu__link--active{% endif %}">Мій льох</a>
               </li>
-              <li class="vault-menu__item">
-                <a href="{% url 'wine-create' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'wine-create' %}vault-menu__link--active{% endif %}">+ Додати врожай</a>
-              </li>
             {% endif %}
 
             <!-- Додавання статей виключно для Головного сомельє (Метра) -->

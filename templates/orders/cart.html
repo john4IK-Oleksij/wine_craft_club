@@ -46,7 +46,13 @@
         {% for item in items %}
           <div class="cart-item {% if item.is_sommelier_suspended %}cart-item--suspended{% elif item.is_out_of_stock %}cart-item--out-of-stock{% endif %}">
             <div class="cart-item__img-wrap">
-              <img src="{{ item.wine.get_image_url }}" alt="{{ item.wine.title }}" class="cart-item__img" loading="lazy" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
+              {% if item.wine.has_real_image %}
+                <img src="{{ item.wine.get_image_url }}" alt="{{ item.wine.title }}" class="cart-item__img" loading="lazy">
+              {% else %}
+                <div class="cart-item__placeholder">
+                  🍷
+                </div>
+              {% endif %}
             </div>
 
             <div class="cart-item__info">

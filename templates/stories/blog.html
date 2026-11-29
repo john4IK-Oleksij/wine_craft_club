@@ -81,7 +81,11 @@
 
         <div class="story-featured-box__card">
           <div class="story-featured-box__img-wrap">
-            <img src="{{ story.featured_wine.get_image_url }}" alt="{{ story.featured_wine.title }}" class="story-featured-box__img" loading="lazy">
+            {% if story.featured_wine.has_real_image %}
+              <img src="{{ story.featured_wine.get_image_url }}" alt="{{ story.featured_wine.title }}" class="story-featured-box__img" loading="lazy">
+            {% else %}
+              <div class="cart-item__placeholder" style="width: 100%; height: 100%; min-height: 120px;">🍷</div>
+            {% endif %}
           </div>
 
           <div class="story-featured-box__info">
@@ -153,7 +157,14 @@
       {% for other in other_stories %}
         <article class="story-card story-card--compact">
           <a href="{{ other.get_absolute_url }}" class="story-card__cover-box">
-            <img src="{{ other.get_cover_url }}" alt="{{ other.title }}" class="story-card__cover-img" loading="lazy">
+            {% if other.has_real_cover %}
+              <img src="{{ other.get_cover_url }}" alt="{{ other.title }}" class="story-card__cover-img" loading="lazy">
+            {% else %}
+              <div class="story-card__placeholder">
+                <span class="story-card__placeholder-icon">📖</span>
+                <span class="story-card__placeholder-text">Нотатки Метра</span>
+              </div>
+            {% endif %}
             <span class="story-card__category-tag">{{ other.get_category_display }}</span>
           </a>
 

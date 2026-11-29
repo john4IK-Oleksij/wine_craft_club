@@ -29,12 +29,18 @@
             {% if object and object.image %}
               <div class="vault-image-preview-existing" style="margin-top: 8px;">
                 <span class="vault-form__helptext" style="color: var(--vault-gold); font-weight: 500;">Поточне фото пляшки у льоху:</span>
-                <img src="{{ object.get_image_url }}" alt="{{ object.title }}" style="max-height: 120px; border-radius: 8px; border: 1px solid var(--vault-gold); display: block; margin-top: 6px;" onerror="this.style.display='none';">
+                {% if object.has_real_image %}
+                  <img src="{{ object.get_image_url }}" alt="{{ object.title }}" style="max-height: 120px; border-radius: 8px; border: 1px solid var(--vault-gold); display: block; margin-top: 6px;">
+                {% else %}
+                  <div style="margin-top: 6px; padding: 10px 14px; background: #25201c; border-radius: 6px; color: #a8a29e; font-size: 13px; display: inline-flex; align-items: center; gap: 8px;">
+                    <span>🍷</span> <em>Файл на диску відсутній (додайте нове фото)</em>
+                  </div>
+                {% endif %}
               </div>
             {% endif %}
             <div id="new-image-preview-box" style="display: none; margin-top: 8px;">
               <span class="vault-form__helptext" style="color: #4ade80; font-weight: 500;">Мініатюра обраного файлу:</span>
-              <img id="new-image-preview-img" src="#" alt="Мініатюра" style="max-height: 140px; border-radius: 8px; border: 2px solid #4ade80; display: block; margin-top: 6px;">
+              <img id="new-image-preview-img" src="" alt="Мініатюра" style="max-height: 140px; border-radius: 8px; border: 2px solid #4ade80; display: block; margin-top: 6px;">
             </div>
           {% endif %}
           {% if field.help_text %}
@@ -57,25 +63,36 @@
 </div>
 
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    const fileInput = document.querySelector('input[type="file"][name="image"]');
-    if (fileInput) {
-      fileInput.addEventListener('change', function(e) {
-        const file = e.target.files && e.target.files[0];
-        const previewBox = document.getElementById('new-image-preview-box');
-        const previewImg = document.getElementById('new-image-preview-img');
-        if (file && previewBox && previewImg) {
-          const reader = new FileReader();
-          reader.onload = function(evt) {
-            if (evt.target && evt.target.result) {
-              previewImg.src = evt.target.result;
-              previewBox.style.display = 'block';
-            }
-          };
-          reader.readAsDataURL(file);
-        }
-      });
+  (function() {
+    function handleFile(input) {
+      var file = input.files && input.files[0];
+      var previewBox = document.getElementById('new-image-preview-box');
+      var previewImg = document.getElementById('new-image-preview-img');
+      if (file && previewBox && previewImg) {
+        var reader = new FileReader();
+        reader.onload = function(evt) {
+          if (evt.target && evt.target.result) {
+            previewImg.src = evt.target.result;
+            previewBox.style.display = 'block';
+          }
+        };
+        reader.readAsDataURL(file);
+      }
     }
-  });
+
+    function init() {
+      var fileInput = document.querySelector('input[type="file"][name="image"]');
+      if (fileInput) {
+        fileInput.addEventListener('change', function() { handleFile(this); });
+        fileInput.addEventListener('input', function() { handleFile(this); });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
 </script>
 {% endblock %}

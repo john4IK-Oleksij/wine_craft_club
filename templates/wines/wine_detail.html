@@ -7,7 +7,15 @@
 <div class="wine-detail">
   <div class="wine-detail__layout">
     <div class="wine-detail__image-box">
-      <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-detail__img" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
+      {% if wine.has_real_image %}
+        <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-detail__img">
+      {% else %}
+        <div class="wine-detail__placeholder">
+          <span class="wine-detail__placeholder-icon">🍷</span>
+          <span class="wine-detail__placeholder-title">{{ wine.title }}</span>
+          <span class="wine-detail__placeholder-sub">Оригінальний крафтовий вінтаж</span>
+        </div>
+      {% endif %}
     </div>
 
     <div class="wine-detail__content">

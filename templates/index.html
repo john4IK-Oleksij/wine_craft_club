@@ -76,7 +76,14 @@
         <article class="wine-card">
           <div class="wine-card__main">
             <div class="wine-card__image-box">
-              <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
+              {% if wine.has_real_image %}
+                <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
+              {% else %}
+                <div class="wine-card__placeholder">
+                  <span class="wine-card__placeholder-icon">🍷</span>
+                  <span class="wine-card__placeholder-text">Крафтовий вінтаж</span>
+                </div>
+              {% endif %}
             </div>
             <div class="wine-card__top">
               <a href="{{ wine.get_absolute_url }}" class="wine-card__title">
@@ -180,16 +187,20 @@
         Цікаві факти, таємниці вінтажів та гастрономічні відкриття від нашого Метра
       </p>
     </div>
-    <a href="{% url 'blog' %}" class="vault-btn vault-btn--secondary vault-stories-preview__all-btn">
-      Перейти до блогу &rarr;
-    </a>
   </div>
 
   <div class="vault-stories-preview__grid">
     {% for story in stories %}
       <article class="story-card story-card--compact">
         <a href="{{ story.get_absolute_url }}" class="story-card__cover-box">
-          <img src="{{ story.get_cover_url }}" alt="{{ story.title }}" class="story-card__cover-img" loading="lazy" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
+          {% if story.has_real_cover %}
+            <img src="{{ story.get_cover_url }}" alt="{{ story.title }}" class="story-card__cover-img" loading="lazy">
+          {% else %}
+            <div class="story-card__placeholder">
+              <span class="story-card__placeholder-icon">📖</span>
+              <span class="story-card__placeholder-text">Нотатки Метра</span>
+            </div>
+          {% endif %}
           <span class="story-card__category-tag">{{ story.get_category_display }}</span>
         </a>
         <div class="story-card__body">

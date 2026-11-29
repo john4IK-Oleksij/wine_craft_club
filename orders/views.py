@@ -145,7 +145,6 @@ class UpdateCartItemView(View):
             else:
                 item.quantity = quantity
             item.save()
-            messages.success(request, f"Кількість пляшок для «{item.wine.title}» оновлено.")
 
         return redirect("cart")
 

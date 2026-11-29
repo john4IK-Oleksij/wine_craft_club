@@ -8,7 +8,6 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.text import slugify
 
@@ -128,14 +127,24 @@ class Wine(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата додавання")
 
     @property
+    def has_real_image(self) -> bool:
+        """Перевіряє, чи файл фото пляшки дійсно завантажено і він існує на диску"""
+        if not self.image:
+            return False
+        try:
+            return bool(self.image.name and self.image.storage.exists(self.image.name))
+        except Exception:
+            return False
+
+    @property
     def get_image_url(self) -> str:
-        """Повертає URL реального завантаженого медіа або дефолтну заглушку бренду"""
-        if self.image:
+        """Повертає URL завантаженого фото, або порожній рядок якщо фото відсутнє"""
+        if self.has_real_image:
             try:
                 return self.image.url
             except ValueError:
                 pass
-        return static("img/vins artisanaux.jpg")
+        return ""
 
     @property
     def is_in_stock(self) -> bool:
@@ -290,13 +299,26 @@ class WineStory(models.Model):
         return reverse("blog-detail", kwargs={"slug": self.slug})
 
     @property
+    def has_real_cover(self) -> bool:
+        """Перевіряє, чи файл обкладинки статті дійсно завантажено і він існує на диску"""
+        if not self.cover_image:
+            return False
+        try:
+            return bool(
+                self.cover_image.name and self.cover_image.storage.exists(self.cover_image.name)
+            )
+        except Exception:
+            return False
+
+    @property
     def get_cover_url(self) -> str:
-        if self.cover_image:
+        """Повертає URL реального завантаженого медіа або порожній рядок"""
+        if self.has_real_cover:
             try:
                 return self.cover_image.url
             except ValueError:
                 pass
-        return static("img/vins artisanaux.jpg")
+        return ""
 
 
 class WineQuestion(models.Model):
