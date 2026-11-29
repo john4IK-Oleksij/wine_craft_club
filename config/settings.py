@@ -42,11 +42,16 @@ ALLOWED_HOSTS: list[str] = [
     host.strip() for host in os.getenv("ALLOWED_HOSTS", "*").split(",") if host.strip()
 ]
 
+_extra_csrf: str = os.getenv("CSRF_TRUSTED_ORIGINS", "")
 CSRF_TRUSTED_ORIGINS: list[str] = [
     "https://*.railway.app",
+    "https://*.up.railway.app",
     "http://127.0.0.1",
     "http://localhost",
-]
+] + [origin.strip() for origin in _extra_csrf.split(",") if origin.strip()]
+
+# Reverse proxy SSL header for Railway (забезпечує коректне визначення HTTPS)
+SECURE_PROXY_SSL_HEADER: tuple[str, str] = ("HTTP_X_FORWARDED_PROTO", "https")
 
 
 # Application definition
