@@ -6,24 +6,24 @@
 {% block body_class %}vault-body--error-page{% endblock %}
 
 {% block content %}
-<div class="vault-error-page">
-  <div class="vault-error-card">
-    <span class="vault-error-badge">ПОМИЛКА 404</span>
-    <div class="vault-error-code">404</div>
-    <h1 class="vault-error-title">Сторінку не знайдено</h1>
-    <p class="vault-error-desc">
+<div class="vault-error">
+  <div class="vault-error__card">
+    <span class="vault-error__badge">ПОМИЛКА 404</span>
+    <div class="vault-error__code">404</div>
+    <h1 class="vault-error__title">Сторінку не знайдено</h1>
+    <p class="vault-error__desc">
       Запитувану сторінку або документ не знайдено на сервері. Перевірте правильність посилання або скористайтеся навігацією.
     </p>
-    <div class="vault-error-actions">
-      <a href="{% url 'index' %}" class="vault-error-btn-primary">
+    <div class="vault-error__actions">
+      <a href="{% url 'index' %}" class="vault-btn vault-btn--primary">
         До каталогу вин
       </a>
       {% if user.is_authenticated %}
-        <a href="{% url 'wine-list' %}" class="vault-error-btn-secondary">
+        <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">
           Мій льох
         </a>
       {% else %}
-        <a href="{% url 'login' %}" class="vault-error-btn-secondary">
+        <a href="{% url 'login' %}" class="vault-btn vault-btn--secondary">
           Увійти в систему
         </a>
       {% endif %}

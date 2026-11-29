@@ -5,25 +5,25 @@
 {% block content %}
 <div class="vault-auth-container">
   <div class="vault-card vault-card--danger">
-    <h1 class="vault-card__title" style="color: #ff5252;">⚠️ Видалення облікового запису (GDPR)</h1>
-    <p class="vault-card__subtitle" style="color: #e0e0e0; margin-bottom: 20px;">
+    <h1 class="vault-card__title vault-card__title--danger">⚠️ Видалення облікового запису</h1>
+    <p class="vault-card__subtitle vault-card__subtitle--spaced">
       Ви збираєтесь деактивувати свій акаунт у клубі Wine Vault.
     </p>
 
-    <div class="vault-gdpr-box">
-      <p><strong>Зверніть увагу:</strong></p>
-      <ul>
-        <li>Ваш вхід до особистого кабінету буде закрито назавжди.</li>
-        <li>Ваші персональні дані (ім'я, email, телефон) буде повністю стерто та анонімізовано згідно зі стандартом захисту даних (GDPR).</li>
-        <li>Усі попередні фінансові чеки та записи про покупки залишаться у загальному реєстрі магазину для податкової та бухгалтерської звітності без прив'язки до вашої особи.</li>
+    <div class="vault-delete-box">
+      <p class="vault-delete-box__title"><strong class="vault-delete-box__strong">Зверніть увагу:</strong></p>
+      <ul class="vault-delete-box__list">
+        <li class="vault-delete-box__item">Ваш вхід до особистого кабінету буде закрито назавжди.</li>
+        <li class="vault-delete-box__item">Ваші персональні дані (ім'я, email, телефон) буде повністю стерто.</li>
+        <li class="vault-delete-box__item">Відновити доступ до цього акаунту після видалення буде неможливо.</li>
       </ul>
     </div>
 
-    <form method="post" class="vault-form" style="margin-top: 24px;">
+    <form method="post" class="vault-form vault-form--spaced">
       {% csrf_token %}
-      <div style="display: flex; gap: 12px; justify-content: flex-end;">
-        <a href="{% url 'profile' %}" class="vault-btn-secondary">Скасувати та повернутися</a>
-        <button type="submit" class="vault-btn-danger">Так, видалити мій профіль назавжди</button>
+      <div class="vault-form__actions vault-form__actions--end">
+        <a href="{% url 'profile' %}" class="vault-btn vault-btn--secondary">Скасувати та повернутися</a>
+        <button type="submit" class="vault-btn vault-btn--danger">Так, видалити мій профіль назавжди</button>
       </div>
     </form>
   </div>

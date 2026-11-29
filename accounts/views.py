@@ -78,6 +78,6 @@ class DeleteAccountView(LoginRequiredMixin, View):
         logout(request)
         messages.info(
             request,
-            "Ваш акаунт було деактивовано, а персональні дані анонімізовано згідно з GDPR.",
+            "Ваш акаунт було деактивовано, а персональні дані успішно видалено.",
         )
         return redirect("index")

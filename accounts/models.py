@@ -95,26 +95,32 @@ class SommelierProfile(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self) -> str:
-        role_label = dict(Role.choices).get(self.role, self.role)
-        return f"{self.user.username} [{role_label}]"
+        username = getattr(self.user, "username", "")
+        return f"{username} [{self.role_label}]"
 
     @property
     def role_label(self) -> str:
         """Повертає людиночитану назву ролі для шаблонів та Pylance"""
-        return str(dict(Role.choices).get(self.role, self.role))
+        try:
+            return Role(str(self.role)).label
+        except (ValueError, KeyError):
+            return str(self.role)
 
     @property
     def is_chief_sommelier(self) -> bool:
         """Перевіряє чи є користувач Головним сомельє або Адміном"""
-        return self.role in (Role.CHIEF_SOMMELIER, Role.ADMIN) or self.user.is_superuser
+        is_super = bool(getattr(self.user, "is_superuser", False))
+        return self.role in (Role.CHIEF_SOMMELIER, Role.ADMIN) or is_super
 
     @property
     def is_sommelier(self) -> bool:
         """Перевіряє чи є користувач виноробом або має вищі права"""
+        is_staff = bool(getattr(self.user, "is_staff", False))
+        is_super = bool(getattr(self.user, "is_superuser", False))
         return (
             self.role in (Role.SOMMELIER, Role.CHIEF_SOMMELIER, Role.ADMIN)
-            or self.user.is_staff
-            or self.user.is_superuser
+            or is_staff
+            or is_super
         )
 
     @property

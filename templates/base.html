@@ -7,78 +7,78 @@
   <title>{% block title %}WINE VAULT - Винний Склеп Авторських Вин{% endblock %}</title>
   
   <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}?v=4" class="vault-favicon">
-  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=9" class="vault-stylesheet">
+  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=12" class="vault-stylesheet">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="vault-body {% block body_class %}{% endblock %}">
 
   <!-- Шапка сайту з адаптивною навігацією -->
   <header class="vault-header">
-    <div class="vault-nav">
-      <a href="{% url 'index' %}" class="vault-brand">
-        <img src="{% static 'img/logo.png' %}" alt="Logo" class="vault-brand__logo">
-        <span class="vault-brand__title">WINE VAULT</span>
+    <div class="vault-header__container">
+      <a href="{% url 'index' %}" class="vault-header__brand">
+        <img src="{% static 'img/logo.png' %}" alt="Logo" class="vault-header__brand__logo">
+        <span class="vault-header__brand__title">WINE VAULT</span>
       </a>
 
       <!-- Кнопка бургер-меню для мобільних екранів -->
-      <button class="vault-burger-btn" id="vault-burger-toggle" type="button" aria-label="Відкрити меню" aria-expanded="false">
-        <span class="vault-burger-bar"></span>
-        <span class="vault-burger-bar"></span>
-        <span class="vault-burger-bar"></span>
+      <button class="vault-header__burger" id="vault-burger-toggle" type="button" aria-label="Відкрити меню" aria-expanded="false">
+        <span class="vault-header__burger__bar"></span>
+        <span class="vault-header__burger__bar"></span>
+        <span class="vault-header__burger__bar"></span>
       </button>
 
       <!-- Навігаційне меню (десктопне та розкривне мобільне) -->
-      <nav class="vault-navigation" id="vault-nav-menu">
+      <nav class="vault-header__navigation" id="vault-nav-menu">
         <ul class="vault-menu">
           <li class="vault-menu__item">
-            <a href="{% url 'index' %}" class="vault-link">Вітрина</a>
+            <a href="{% url 'index' %}" class="vault-menu__link">Вітрина</a>
           </li>
           {% if user.is_authenticated %}
             <!-- Сторінки виключно для авторизованого винороба / сомельє -->
             {% if user.profile.is_sommelier %}
               <li class="vault-menu__item">
-                <a href="{% url 'wine-list' %}" class="vault-link">Мій льох</a>
+                <a href="{% url 'wine-list' %}" class="vault-menu__link">Мій льох</a>
               </li>
               <li class="vault-menu__item">
-                <a href="{% url 'wine-create' %}" class="vault-link">+ Додати врожай</a>
+                <a href="{% url 'wine-create' %}" class="vault-menu__link">+ Додати врожай</a>
               </li>
             {% endif %}
 
             <!-- Спеціальний пункт для Головного сомельє / Куратора (RBAC) -->
             {% if perms.wines.view_all_wines %}
               <li class="vault-menu__item">
-                <a href="{% url 'cellar-overview' %}" class="vault-link vault-link--curator">
+                <a href="{% url 'cellar-overview' %}" class="vault-menu__link vault-menu__link--curator">
                   Куратор
                 </a>
               </li>
             {% endif %}
 
             <li class="vault-menu__item">
-              <a href="{% url 'profile' %}" class="vault-link">Профіль</a>
+              <a href="{% url 'profile' %}" class="vault-menu__link">Профіль</a>
             </li>
 
             <!-- Блок користувача з динамічною роллю та вихід (через безпечний POST) -->
-            <li class="vault-menu__item vault-user-box">
-              <a href="{% url 'profile' %}" class="vault-user-badge" style="text-decoration: none;">
+            <li class="vault-menu__item vault-menu__user-box">
+              <a href="{% url 'profile' %}" class="vault-menu__user-badge">
                 {% if user.profile.is_sommelier %}
                   Сомельє:
                 {% else %}
                   Покупець:
                 {% endif %}
-                <strong class="vault-user-name">{{ user.username }}</strong>
+                <strong class="vault-menu__user-name">{{ user.username }}</strong>
               </a>
-              <form method="post" action="{% url 'logout' %}" class="vault-logout-form">
+              <form method="post" action="{% url 'logout' %}" class="vault-menu__logout-form">
                 {% csrf_token %}
-                <button type="submit" class="vault-btn-logout">Вийти</button>
+                <button type="submit" class="vault-menu__logout-btn">Вийти</button>
               </form>
             </li>
           {% else %}
             <!-- Для гостей платформи -->
             <li class="vault-menu__item">
-              <a href="{% url 'login' %}" class="vault-link">Увійти</a>
+              <a href="{% url 'login' %}" class="vault-menu__link">Увійти</a>
             </li>
             <li class="vault-menu__item">
-              <a href="{% url 'signup' %}" class="vault-link">Реєстрація</a>
+              <a href="{% url 'signup' %}" class="vault-menu__link">Реєстрація</a>
             </li>
           {% endif %}
         </ul>
@@ -89,7 +89,7 @@
   <!-- Головна робоча зона -->
   <main class="vault-main">
     {% if messages %}
-      <div class="vault-messages-container">
+      <div class="vault-messages">
         {% for message in messages %}
           <div class="vault-alert vault-alert--{{ message.tags|default:'info' }}">
             <span class="vault-alert__icon">

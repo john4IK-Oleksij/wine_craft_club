@@ -15,3 +15,10 @@ staticfiles/
 media/
 .env
 *.log
+
+# IDE & Editor
+.vscode/
+
+# Frontend source (compiled into static/css/vault.css)
+src/
+

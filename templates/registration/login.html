@@ -12,26 +12,26 @@
       {% csrf_token %}
       
       {% for field in form %}
-        <div class="vault-form-group">
-          <label for="{{ field.id_for_label }}" class="vault-form-label">{{ field.label }}</label>
+        <div class="vault-form__group">
+          <label for="{{ field.id_for_label }}" class="vault-form__label">{{ field.label }}</label>
           {{ field }}
           {% if field.help_text %}
-            <span class="vault-form-helptext">{{ field.help_text }}</span>
+            <span class="vault-form__helptext">{{ field.help_text }}</span>
           {% endif %}
           {% for error in field.errors %}
-            <span class="vault-form-error">{{ error }}</span>
+            <span class="vault-form__error">{{ error }}</span>
           {% endfor %}
         </div>
       {% endfor %}
 
       <input type="hidden" name="next" value="{{ next }}" class="vault-form-hidden">
 
-      <button type="submit" class="vault-btn-primary">Увійти у сховище</button>
+      <button type="submit" class="vault-btn vault-btn--primary">Увійти у сховище</button>
     </form>
 
     <p class="vault-card__footer">
-      <span class="vault-card__footer-text">Вперше у склепі?</span>
-      <a href="{% url 'signup' %}" class="vault-link-highlight">Зареєструвати виноробню</a>
+      <span class="vault-card__footer__text">Вперше у склепі?</span>
+      <a href="{% url 'signup' %}" class="vault-card__footer__link">Зареєструвати виноробню</a>
     </p>
   </div>
 </div>

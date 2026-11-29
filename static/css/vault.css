@@ -1,20 +1,17 @@
-/* WINE VAULT - Атмосфера Старовинного Винного Склепу */
-/* 100% Flat Class Selectors & Pure PX Units & Responsive Mobile Adaptive */
-
 :root {
   --bg-deep-stone: #0a0908;
-  --cask-oak: rgba(28, 25, 23, 0.92);
+  --bg-dark-wood: #14110e;
+  --bg-card: rgba(20, 17, 14, 0.82);
+  --bg-card-hover: rgba(26, 22, 18, 0.92);
   --amber-primary: #d97706;
   --amber-glow: #f59e0b;
-  --amber-hover: #b45309;
-  --wine-tannin: #7f1d1d;
-  --text-parchment: #f5f5f4;
+  --border-amber: #78350f;
+  --text-parchment: #fef3c7;
   --text-muted: #a8a29e;
-  --border-amber: rgba(217, 119, 6, 0.3);
-  --shadow-vault: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-vault: 0 10px 30px rgba(0, 0, 0, 0.7);
 }
 
-* {
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -26,913 +23,229 @@
 
 .vault-body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background-color: var(--bg-deep-stone);
-  background-image: 
-    linear-gradient(rgba(10, 9, 8, 0.88), rgba(10, 9, 8, 0.94)),
-    url('../img/cellar_bg.jpg');
+  background-color: #0a0908;
+  background-image: linear-gradient(rgba(10, 9, 8, 0.55), rgba(10, 9, 8, 0.62)), url("../img/cellar_bg.jpg");
   background-repeat: no-repeat;
   background-position: center center;
   background-attachment: fixed;
   background-size: cover;
-  color: var(--text-parchment);
+  color: #fef3c7;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
+.vault-body--error-page {
+  background-image: linear-gradient(rgba(10, 9, 8, 0.35), rgba(10, 9, 8, 0.45)), url("../img/404.png");
+  background-attachment: fixed;
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
 
-/* Навігаційна панель */
 .vault-header {
   background: rgba(18, 16, 14, 0.95);
-  border-bottom: 1px solid var(--border-amber);
+  border-bottom: 1px solid #78350f;
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
   z-index: 100;
 }
-
-.vault-nav {
+.vault-header__container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 14px 24px;
+  padding: 12px 24px;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  align-items: center;
   position: relative;
 }
-
-.vault-brand {
+.vault-header__brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   text-decoration: none;
-  color: var(--amber-glow);
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: transform 0.2s ease, text-shadow 0.2s ease;
 }
-
-.vault-brand:hover {
-  text-shadow: 0 0 12px rgba(245, 158, 11, 0.5);
-  color: #fef3c7;
-}
-
-.vault-brand__logo {
-  height: 36px;
+.vault-header__brand__logo {
+  height: 40px;
   width: auto;
   object-fit: contain;
-  border-radius: 50%;
-  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.4));
-  flex-shrink: 0;
 }
-
-.vault-brand__title {
-  display: inline-block;
-  white-space: nowrap;
+.vault-header__brand__title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f59e0b;
+  letter-spacing: 2px;
 }
-
-/* Бургер-кнопка для мобільних екранів */
-.vault-burger-btn {
+.vault-header__burger {
   display: none;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  width: 42px;
-  height: 42px;
-  background: rgba(28, 25, 23, 0.85);
-  border: 1px solid var(--border-amber);
-  border-radius: 6px;
+  background: transparent;
+  border: none;
   cursor: pointer;
   padding: 8px;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 110;
 }
-
-.vault-burger-btn:hover {
-  border-color: var(--amber-glow);
-  background: rgba(217, 119, 6, 0.15);
-}
-
-.vault-burger-bar {
+.vault-header__burger__bar {
   display: block;
-  width: 22px;
+  width: 24px;
   height: 2px;
-  background: var(--amber-glow);
-  border-radius: 2px;
-  transition: transform 0.3s ease, opacity 0.3s ease;
+  background-color: #f59e0b;
+  transition: transform 0.25s ease, opacity 0.25s ease;
 }
-
-.vault-burger-btn--active .vault-burger-bar:nth-child(1) {
+.vault-header__burger[aria-expanded=true] .vault-header__burger__bar:nth-child(1) {
   transform: translateY(7px) rotate(45deg);
 }
-
-.vault-burger-btn--active .vault-burger-bar:nth-child(2) {
+.vault-header__burger[aria-expanded=true] .vault-header__burger__bar:nth-child(2) {
   opacity: 0;
 }
-
-.vault-burger-btn--active .vault-burger-bar:nth-child(3) {
+.vault-header__burger[aria-expanded=true] .vault-header__burger__bar:nth-child(3) {
   transform: translateY(-7px) rotate(-45deg);
 }
-
-.vault-navigation {
+.vault-header__navigation {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
 }
 
 .vault-menu {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 24px;
   list-style: none;
-  flex-wrap: nowrap;
-  margin: 0;
-  padding: 0;
 }
-
 .vault-menu__item {
   display: flex;
   align-items: center;
-  flex-shrink: 0;
 }
-
-.vault-link {
-  color: var(--text-parchment);
+.vault-menu__link {
+  color: #fef3c7;
   text-decoration: none;
   font-size: 14px;
   font-weight: 500;
-  padding: 7px 12px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  transition: color 0.2s ease, background 0.2s ease;
+}
+.vault-menu__link:hover {
+  color: #f59e0b;
+  background: rgba(217, 119, 6, 0.1);
+}
+.vault-menu__link--curator {
+  color: #f59e0b;
+  border: 1px dashed #78350f;
+  padding: 5px 12px;
   border-radius: 6px;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.2;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
 }
-
-.vault-link:hover {
-  color: var(--amber-glow);
-  background: rgba(217, 119, 6, 0.12);
+.vault-menu__link--curator:hover {
+  background: rgba(245, 158, 11, 0.15);
 }
-
-.vault-link--curator {
-  color: var(--amber-glow);
-  border: 1px solid var(--border-amber);
-  background: rgba(217, 119, 6, 0.08);
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.vault-link--curator:hover {
-  background: rgba(217, 119, 6, 0.2);
-}
-
-.vault-user-box {
+.vault-menu__user-box {
   display: flex;
   align-items: center;
   gap: 12px;
-  white-space: nowrap;
-  flex-shrink: 0;
+  margin-left: 8px;
+  padding-left: 16px;
+  border-left: 1px solid rgba(217, 119, 6, 0.3);
 }
-
-.vault-user-badge {
-  font-size: 14px;
-  color: var(--text-muted);
-  white-space: nowrap;
+.vault-menu__user-badge {
+  font-size: 13px;
+  color: #a8a29e;
 }
-
-.vault-user-name {
-  color: var(--amber-glow);
-  font-weight: 700;
+.vault-menu__user-name {
+  color: #f59e0b;
+  font-weight: 600;
 }
-
-.vault-logout-form {
-  display: inline-flex;
-  align-items: center;
+.vault-menu__logout-form {
   margin: 0;
-  padding: 0;
 }
-
-.vault-btn-logout {
+.vault-menu__logout-btn {
   background: transparent;
-  color: var(--text-muted);
-  border: 1px solid rgba(168, 162, 158, 0.3);
-  padding: 6px 14px;
-  border-radius: 6px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 4px;
   cursor: pointer;
-  font-size: 14px;
-  white-space: nowrap;
-  transition: all 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.vault-menu__logout-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fff;
 }
 
-.vault-btn-logout:hover {
-  color: #f87171;
-  border-color: #f87171;
-  background: rgba(248, 113, 113, 0.1);
-}
-
-/* Контейнер сторінки */
 .vault-main {
   flex: 1;
   max-width: 1200px;
   width: 100%;
   margin: 0 auto;
-  padding: 48px 24px;
+  padding: 32px 24px;
 }
 
-/* Картка авторизації (Вхід / Реєстрація) */
 .vault-auth-container {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 32px 0;
+  min-height: calc(100vh - 200px);
+  padding: 24px 0;
 }
 
-.vault-card {
-  width: 100%;
-  max-width: 480px;
-  background: var(--cask-oak);
-  border: 1px solid var(--border-amber);
-  border-radius: 14px;
-  padding: 44px 36px;
-  box-shadow: var(--shadow-vault);
-  backdrop-filter: blur(12px);
-}
-
-.vault-card--wide {
-  max-width: 720px;
-}
-
-.vault-card--narrow {
-  max-width: 440px;
-}
-
-.vault-card__title {
-  font-family: Georgia, "Times New Roman", serif;
-  color: var(--amber-glow);
-  font-size: 30px;
-  text-align: center;
-  margin-bottom: 10px;
-  letter-spacing: 0.04em;
-}
-
-.vault-card__subtitle {
-  color: var(--text-muted);
-  text-align: center;
-  font-size: 15px;
-  margin-bottom: 32px;
-}
-
-.vault-card__footer {
-  text-align: center;
-  margin-top: 28px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.vault-card__footer-text {
-  color: var(--text-muted);
-}
-
-/* Форми */
-.vault-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.vault-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 15px;
-  color: var(--text-parchment);
-}
-
-.vault-form-label {
-  font-weight: 500;
-  color: #e7e5e4;
-}
-
-.vault-form-input {
-  width: 100%;
-  padding: 12px 16px;
-  background: rgba(18, 16, 14, 0.85);
-  border: 1px solid rgba(217, 119, 6, 0.25);
-  border-radius: 6px;
-  color: var(--text-parchment);
-  font-size: 16px;
-  font-family: inherit;
-  transition: all 0.2s ease;
-}
-
-.vault-form-textarea {
-  min-height: 110px;
-  resize: vertical;
-}
-
-.vault-form-input:focus {
-  outline: none;
-  border-color: var(--amber-glow);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
-  background: rgba(18, 16, 14, 0.95);
-}
-
-.vault-form-helptext {
-  font-size: 13px;
-  color: var(--text-muted);
-  line-height: 1.4;
-}
-
-.vault-form-error {
-  color: #fca5a5;
-  font-size: 13px;
-}
-
-.vault-form-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 16px;
-}
-
-.vault-form-hidden {
-  display: none;
-}
-
-/* Кнопки */
-.vault-btn-primary {
-  background: var(--amber-primary);
-  color: #0c0a09;
-  font-weight: 700;
-  font-size: 16px;
-  padding: 14px 28px;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  margin-top: 12px;
-  width: 100%;
-  text-decoration: none;
-  display: inline-block;
-  text-align: center;
-  transition: all 0.2s ease;
-  letter-spacing: 0.02em;
-}
-
-.vault-btn-primary:hover {
-  background: var(--amber-glow);
-  box-shadow: 0 0 16px rgba(245, 158, 11, 0.35);
-}
-
-.vault-btn-primary--cta {
-  width: auto;
-  padding: 10px 20px;
-  margin-top: 0;
-}
-
-.vault-btn-secondary {
-  display: inline-block;
-  text-align: center;
-  background: transparent;
-  color: var(--text-parchment);
-  border: 1px solid var(--border-amber);
-  padding: 13px 24px;
-  border-radius: 6px;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.vault-btn-secondary:hover {
-  background: rgba(217, 119, 6, 0.15);
-  color: var(--amber-glow);
-}
-
-.vault-btn-danger {
-  display: inline-block;
-  text-align: center;
-  background: #dc2626;
-  color: #ffffff;
-  border: 1px solid #b91c1c;
-  padding: 13px 24px;
-  border-radius: 6px;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.vault-btn-danger:hover {
-  background: #ef4444;
-  box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
-}
-
-.vault-btn-sm {
-  font-size: 13px;
-  padding: 6px 14px;
-  border-radius: 6px;
-  text-decoration: none;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  display: inline-block;
-}
-
-.vault-btn-sm--edit {
-  color: var(--amber-glow);
-  border: 1px solid var(--border-amber);
-}
-
-.vault-btn-sm--edit:hover {
-  background: rgba(217, 119, 6, 0.2);
-}
-
-.vault-btn-sm--delete {
-  color: #f87171;
-  border: 1px solid rgba(248, 113, 113, 0.3);
-}
-
-.vault-btn-sm--delete:hover {
-  background: rgba(248, 113, 113, 0.15);
-}
-
-.vault-link-highlight {
-  color: var(--amber-glow);
-  text-decoration: underline;
-  margin-left: 6px;
-}
-
-.vault-link-highlight:hover {
-  color: #fde68a;
-}
-
-/* Футер */
-.vault-footer {
-  border-top: 1px solid rgba(217, 119, 6, 0.2);
-  background: rgba(10, 9, 8, 0.95);
-  padding: 24px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 14px;
-  margin-top: auto;
-}
-
-.vault-footer__text {
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-/* Каталог Винного Льоху (Grid & Cards) */
 .vault-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(217, 119, 6, 0.25);
   flex-wrap: wrap;
   gap: 16px;
 }
-
 .vault-toolbar__header {
-  display: block;
+  flex: 1;
+  min-width: 260px;
 }
-
+.vault-toolbar__title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  color: #f59e0b;
+  letter-spacing: 0.5px;
+}
 .vault-toolbar__subtitle {
-  color: var(--text-muted);
+  color: #a8a29e;
   font-size: 14px;
   margin-top: 4px;
 }
 
-.vault-title {
-  font-family: Georgia, "Times New Roman", serif;
-  color: var(--amber-glow);
-  font-size: calc(24px + 8 * ((100vw - 491px) / 709));
-  letter-spacing: 0.04em;
-}
-
-.vault-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 24px;
-  margin-bottom: 40px;
-}
-
-.wine-card {
-  background: var(--cask-oak);
-  border: 1px solid var(--border-amber);
-  border-radius: 12px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-}
-
-.wine-card:hover {
-  border-color: var(--amber-glow);
-  box-shadow: 0 12px 28px rgba(245, 158, 11, 0.22);
-  background: rgba(36, 32, 29, 0.95);
-}
-
-.wine-card__main {
-  display: block;
-}
-
-.wine-card__footer-box {
-  display: block;
-}
-
-.wine-card__image-box {
-  width: 100%;
-  height: 360px;
-  border-radius: 8px;
-  overflow: hidden;
-  margin-bottom: 16px;
-  background: var(--cask-oak);
-  border: 1px solid rgba(217, 119, 6, 0.25);
-  display: block;
-}
-
-.wine-card__img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top center;
-  display: block;
-}
-
-.wine-card__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.wine-card__title {
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 20px;
-  color: var(--text-parchment);
-  text-decoration: none;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.wine-card__title:hover {
-  color: var(--amber-glow);
-}
-
-.wine-badge {
-  background: rgba(217, 119, 6, 0.15);
-  color: var(--amber-glow);
-  border: 1px solid var(--border-amber);
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.wine-card__winery {
-  color: var(--amber-primary);
-  font-size: 14px;
-  margin-bottom: 8px;
-  font-weight: 500;
-}
-
-.wine-card__meta {
-  color: var(--text-muted);
-  font-size: 14px;
-  line-height: 1.5;
-  margin-bottom: 16px;
-}
-
-.wine-card__meta-item {
-  display: block;
-  margin-bottom: 2px;
-}
-
-.wine-card__meta-label {
-  color: var(--text-parchment);
-  font-weight: 600;
-}
-
-.wine-card__meta-value {
-  color: var(--text-muted);
-}
-
-.wine-card__footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 16px;
-  border-top: 1px solid rgba(217, 119, 6, 0.2);
-  margin-top: auto;
-}
-
-.wine-card__price {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--amber-glow);
-}
-
-.wine-card__rating {
-  font-size: 13px;
-  color: #e7e5e4;
-  background: rgba(127, 29, 29, 0.4);
-  border: 1px solid rgba(127, 29, 29, 0.7);
-  padding: 3px 8px;
-  border-radius: 4px;
-}
-
-.wine-card__actions {
-  margin-top: 14px;
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-/* Пагінація */
-.vault-pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 16px;
-  margin-top: 32px;
-}
-
-.vault-page-link {
-  color: var(--amber-glow);
-  text-decoration: none;
-  border: 1px solid var(--border-amber);
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
-  transition: all 0.2s ease;
-}
-
-.vault-page-link:hover {
-  background: rgba(217, 119, 6, 0.2);
-}
-
-.vault-page-info {
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-/* Порожні стани */
-.vault-empty-box {
-  max-width: 600px;
-  margin: 40px auto;
-  text-align: center;
-}
-
-.vault-empty-box__title {
-  font-family: Georgia, "Times New Roman", serif;
-  color: var(--amber-glow);
-  font-size: 24px;
-  margin-bottom: 12px;
-}
-
-.vault-empty-box__text {
-  color: var(--text-muted);
-  font-size: 15px;
-}
-
-.vault-empty-state {
-  text-align: center;
-  padding: 48px 24px;
-}
-
-/* Детальна картка вина */
-.wine-detail-box {
-  background: var(--cask-oak);
-  border: 1px solid var(--border-amber);
-  border-radius: 14px;
-  padding: 40px;
-  box-shadow: var(--shadow-vault);
-  max-width: 960px;
-  margin: 0 auto;
-}
-
-.wine-detail-layout {
-  display: grid;
-  grid-template-columns: 320px 1fr;
-  gap: 36px;
-  align-items: start;
-}
-
-.wine-detail__image-box {
-  background: radial-gradient(circle at center, rgba(32, 28, 24, 0.95) 0%, rgba(12, 10, 9, 0.98) 100%);
-  border: 1px solid var(--border-amber);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-  height: 500px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-}
-
-.wine-detail__img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  display: block;
-}
-
-.wine-detail__content {
-  display: block;
-}
-
-.wine-detail-header {
-  border-bottom: 1px solid var(--border-amber);
-  padding-bottom: 20px;
-  margin-bottom: 24px;
-}
-
-.wine-detail-header__region {
-  color: var(--text-muted);
-}
-
-.wine-detail-header__harvest {
-  color: var(--amber-glow);
-  font-weight: 600;
-}
-
-.wine-detail-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin: 24px 0;
-}
-
-.wine-detail-meta-item {
-  background: rgba(18, 16, 14, 0.6);
-  border: 1px solid rgba(217, 119, 6, 0.2);
-  border-radius: 8px;
-  padding: 14px 18px;
-}
-
-.wine-detail-label {
-  display: block;
-  font-size: 12px;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 4px;
-}
-
-.wine-detail-value {
-  font-size: 16px;
-  color: var(--text-parchment);
-  font-weight: 600;
-}
-
-.wine-detail-notes {
-  background: rgba(18, 16, 14, 0.7);
-  border-left: 3px solid var(--amber-primary);
-  padding: 18px 24px;
-  border-radius: 0 8px 8px 0;
-  margin: 24px 0;
-  line-height: 1.6;
-}
-
-.wine-detail-notes__text {
-  color: #e7e5e4;
-  font-style: italic;
-  font-size: 15px;
-  margin-top: 6px;
-}
-
-.wine-detail-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 32px;
-  padding-top: 24px;
-  border-top: 1px solid rgba(217, 119, 6, 0.2);
-  flex-wrap: wrap;
-}
-
-.wine-delete-preview-title {
-  color: var(--amber-glow);
-  font-size: 18px;
-  display: block;
-  margin-bottom: 6px;
-}
-
-.wine-delete-preview-info {
-  color: var(--text-muted);
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-/* Зведена таблиця Куратора */
-.vault-table-container {
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  border-radius: 10px;
-  border: 1px solid var(--border-amber);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-}
-
-.vault-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--cask-oak);
-}
-
-.vault-table-head {
-  background: rgba(10, 9, 8, 0.95);
-}
-
-.vault-table-body {
-  display: table-row-group;
-}
-
-.vault-table-row {
-  transition: background 0.2s ease;
-}
-
-.vault-table-row:hover .vault-table-td {
-  background: rgba(217, 119, 6, 0.08);
-}
-
-.vault-table-th {
-  padding: 14px 18px;
-  text-align: left;
-  border-bottom: 1px solid rgba(217, 119, 6, 0.3);
-  color: var(--amber-glow);
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
-.vault-table-td {
-  padding: 14px 18px;
-  text-align: left;
-  border-bottom: 1px solid rgba(217, 119, 6, 0.15);
-  font-size: 14px;
-  color: var(--text-parchment);
-}
-
-.vault-table-title {
-  color: var(--amber-glow);
-  font-weight: 600;
-}
-
-.vault-table-sommelier {
-  color: var(--amber-primary);
-  font-weight: 600;
-}
-
-/* Головний Hero-блок та вітрина маркетплейсу (index.html) */
 .vault-hero {
   position: relative;
-  background: linear-gradient(180deg, rgba(10, 9, 8, 0.75) 0%, rgba(18, 16, 14, 0.92) 100%),
-              url('../img/cellar_bg.jpg') center/cover no-repeat;
-  border: 1px solid var(--border-amber);
+  background: rgba(18, 15, 12, 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid #78350f;
   border-radius: 14px;
   padding: 72px 32px;
   text-align: center;
-  box-shadow: var(--shadow-vault);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
   margin-bottom: 48px;
 }
-
 .vault-hero__title {
   font-family: Georgia, "Times New Roman", serif;
   font-size: 42px;
-  color: var(--amber-glow);
-  letter-spacing: 0.04em;
+  color: #f59e0b;
+  letter-spacing: 2px;
   line-height: 1.25;
   margin-bottom: 16px;
   text-shadow: 0 0 24px rgba(245, 158, 11, 0.4);
 }
-
 .vault-hero__subtitle {
   max-width: 720px;
-  margin: 0 auto 36px auto;
+  margin: 0 auto 36px;
   font-size: 18px;
   line-height: 1.6;
-  color: var(--text-parchment);
+  color: #fef3c7;
 }
-
 .vault-hero__actions {
   display: flex;
   justify-content: center;
@@ -947,572 +260,604 @@
   gap: 24px;
   margin-bottom: 56px;
 }
-
-.vault-feature-item {
-  background: var(--cask-oak);
-  border: 1px solid var(--border-amber);
+.vault-features__item {
+  background: rgba(20, 17, 14, 0.7);
+  border: 1px solid rgba(217, 119, 6, 0.2);
   border-radius: 10px;
-  padding: 32px 24px;
-  text-align: center;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  padding: 24px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
-
-.vault-feature-item__title {
+.vault-features__title {
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 20px;
-  color: var(--amber-glow);
-  margin-bottom: 12px;
+  font-size: 18px;
+  color: #f59e0b;
+  margin-bottom: 10px;
 }
-
-.vault-feature-item__text {
+.vault-features__text {
   font-size: 14px;
-  color: var(--text-muted);
-  line-height: 1.6;
+  line-height: 1.55;
+  color: #a8a29e;
 }
 
 .vault-showcase {
-  display: block;
+  margin-top: 16px;
 }
-
-.vault-section-header {
+.vault-showcase__header {
   text-align: center;
   margin-bottom: 36px;
 }
-
-.vault-section-header__title {
+.vault-showcase__title {
   font-family: Georgia, "Times New Roman", serif;
   font-size: 32px;
-  color: var(--amber-glow);
-  letter-spacing: 0.03em;
+  color: #f59e0b;
+  margin-bottom: 8px;
 }
-
-.vault-section-header__subtitle {
+.vault-showcase__subtitle {
   font-size: 15px;
-  color: var(--text-muted);
-  margin-top: 8px;
+  color: #a8a29e;
 }
 
-/* ========================================================
-   АДАПТИВНІСТЬ ДЛЯ ПЛАНШЕТІВ ТА СМАРТФОНІВ (MEDIA QUERIES)
-   Всі одиниці суворо у PX, стилізація суворо по класах
-   ======================================================== */
-
-/* Проміжний планшетний/ноутбучний режим: компактний однорядковий flex-хедер до 991px */
-@media (min-width: 768px) and (max-width: 991px) {
-  .vault-nav {
-    padding: 10px 14px;
-    gap: 8px;
-  }
-
-  .vault-brand {
-    font-size: 17px;
-    gap: 6px;
-  }
-
-  .vault-brand__logo {
-    height: 28px;
-  }
-
-  .vault-menu {
-    gap: 6px;
-  }
-
-  .vault-link {
-    font-size: 13px;
-    padding: 5px 8px;
-  }
-
-  .vault-user-box {
-    gap: 6px;
-  }
-
-  .vault-user-badge {
-    font-size: 12px;
-  }
-
-  .vault-btn-logout {
-    padding: 4px 8px;
-    font-size: 12px;
-  }
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 28px;
+  margin-bottom: 40px;
 }
 
-/* Мобільний режим: бургер-меню з'являється строго на екранах <= 767px */
-@media (max-width: 767px) {
-  /* Показ бургер-кнопки */
-  .vault-burger-btn {
-    display: flex;
-  }
-
-  /* Випадаюче мобільне меню */
-  .vault-navigation {
-    display: none;
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    background: rgba(14, 12, 10, 0.98);
-    border-bottom: 2px solid var(--amber-primary);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.85);
-    padding: 24px;
-    backdrop-filter: blur(14px);
-    z-index: 200;
-  }
-
-  .vault-navigation--open {
-    display: block;
-  }
-
-  .vault-menu {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    width: 100%;
-  }
-
-  .vault-menu__item {
-    width: 100%;
-    display: flex;
-    justify-content: center;
-  }
-
-  .vault-link {
-    display: flex;
-    width: 100%;
-    padding: 12px 18px;
-    font-size: 16px;
-    text-align: center;
-    justify-content: center;
-    border: 1px solid rgba(217, 119, 6, 0.15);
-  }
-
-  .vault-link:hover {
-    border-color: var(--amber-glow);
-  }
-
-  .vault-user-box {
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-    padding-top: 16px;
-    border-top: 1px solid rgba(217, 119, 6, 0.25);
-    margin-top: 8px;
-  }
-
-  .vault-logout-form {
-    width: 100%;
-  }
-
-  .vault-btn-logout {
-    width: 100%;
-    padding: 12px 20px;
-    font-size: 15px;
-    text-align: center;
-  }
-
-  /* Зменшення відступів робочої зони */
-  .vault-main {
-    padding: 24px 12px;
-  }
-
-  /* Адаптивність банера Hero */
-  .vault-hero {
-    padding: 40px 16px;
-    margin-bottom: 32px;
-  }
-
-  .vault-hero__title {
-    font-size: 28px;
-  }
-
-  .vault-hero__subtitle {
-    font-size: 15px;
-    margin-bottom: 24px;
-  }
-
-  .vault-hero__actions {
-    flex-direction: column;
-    width: 100%;
-    gap: 12px;
-  }
-
-  .vault-hero__actions .vault-btn-primary,
-  .vault-hero__actions .vault-btn-secondary {
-    width: 100%;
-  }
-
-  /* Тулбар заголовка */
-  .vault-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    text-align: center;
-    gap: 16px;
-  }
-
-  .vault-toolbar__header {
-    text-align: center;
-  }
-
-  .vault-toolbar .vault-btn-primary {
-    width: 100%;
-  }
-
-  /* Детальна сторінка вина */
-  .wine-detail-layout {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
-
-  .wine-detail__image-box {
-    height: 380px;
-  }
-
-  .wine-detail-box {
-    padding: 24px 16px;
-  }
-
-  .wine-detail-actions {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-
-  .wine-detail-actions .vault-btn-sm,
-  .wine-detail-actions .vault-btn-secondary {
-    width: 100%;
-    text-align: center;
-    padding: 12px;
-  }
-
-  /* Зведена таблиця куратора з горизонтальним скролом */
-  .vault-table {
-    min-width: 680px;
-  }
+.wine-card {
+  background: rgba(20, 17, 14, 0.82);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
-
-/* Від 491px до 767px: тримаємо 2 КОЛОНКИ з компактними картками (без гігантських блоків!) */
-@media (min-width: 491px) and (max-width: 767px) {
-  .vault-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-bottom: 32px;
-  }
-
-  .wine-card {
-    padding: 14px;
-  }
-
-  .wine-card__image-box {
-    height: 240px;
-  }
-
-  .wine-card__title {
-    font-size: 15px;
-  }
-
-  .wine-card__winery {
-    font-size: 12px;
-    margin-bottom: 6px;
-  }
-
-  .wine-card__meta {
-    font-size: 12px;
-    line-height: 1.35;
-    margin-bottom: 12px;
-  }
-
-  .wine-card__price {
-    font-size: 15px;
-  }
-
-  .wine-card__rating {
-    font-size: 11px;
-    padding: 2px 6px;
-  }
-
-  .vault-btn-sm {
-    font-size: 11px;
-    padding: 5px 8px;
-  }
+.wine-card:hover {
+  transform: translateY(-4px);
+  border-color: #d97706;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.8), 0 0 20px rgba(217, 119, 6, 0.35);
 }
-
-/* Лише нижче 491px (смартфони <= 490px) — перебудова в 1 колонку */
-@media (max-width: 490px) {
-  .vault-nav {
-    padding: 10px 14px;
-  }
-
-  .vault-brand {
-    font-size: 19px;
-    gap: 8px;
-  }
-
-  .vault-brand__logo {
-    height: 30px;
-  }
-
-  .vault-hero {
-    padding: 28px 12px;
-    border-radius: 10px;
-  }
-
-  .vault-hero__title {
-    font-size: 24px;
-    line-height: 1.25;
-  }
-
-  .vault-hero__subtitle {
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .vault-features {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .vault-feature-item {
-    padding: 20px 14px;
-  }
-
-  .vault-section-header__title {
-    font-size: 22px;
-  }
-
-  .vault-section-header__subtitle {
-    font-size: 13px;
-  }
-
-  .vault-grid {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .wine-card {
-    padding: 14px;
-    max-width: 360px;
-    margin: 0 auto;
-    width: 100%;
-  }
-
-  .wine-card__image-box {
-    height: 280px;
-  }
-
-  .wine-card__top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-  }
-
-  .wine-card__title {
-    font-size: 17px;
-  }
-
-  .wine-card__actions {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .wine-card__actions .vault-btn-sm {
-    display: block;
-    width: 100%;
-    text-align: center;
-    padding: 9px 12px;
-    font-size: 13px;
-  }
-
-  /* Форми авторизації та редагування */
-  .vault-card {
-    padding: 20px 14px;
-    border-radius: 10px;
-  }
-
-  .vault-card__title {
-    font-size: 22px;
-  }
-
-  .vault-card__subtitle {
-    font-size: 13px;
-    margin-bottom: 20px;
-  }
-
-  .vault-form-actions {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .vault-form-actions .vault-btn-primary,
-  .vault-form-actions .vault-btn-secondary,
-  .vault-form-actions .vault-btn-danger {
-    width: 100%;
-  }
-
-  /* Детальна карта на смартфоні */
-  .wine-detail-box {
-    padding: 18px 12px;
-  }
-
-  .wine-detail__image-box {
-    height: 280px;
-  }
-
-  .wine-detail-meta-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-
-  .vault-pagination {
-    flex-direction: column;
-    gap: 8px;
-    text-align: center;
-  }
-
-  .vault-page-link {
-    width: 100%;
-    text-align: center;
-    padding: 9px;
-  }
+.wine-card__main {
+  padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
-
-/* ==========================================================================
-   АТМОСФЕРНІ СТОРІНКИ ПОМИЛОК (404 / 500) — ДИЗАЙН СТАРОДАВНЬОГО ЛЬОХУ
-   Фонове зображення: 404.png на весь екран (fullscreen)
-   ========================================================================== */
-
-.vault-body--error-page {
-  background-image: 
-    linear-gradient(rgba(10, 9, 8, 0.35), rgba(10, 9, 8, 0.45)),
-    url('../img/404.png') !important;
-  background-attachment: fixed !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  background-repeat: no-repeat !important;
-}
-
-.vault-error-page {
-  min-height: calc(100vh - 160px);
+.wine-card__image-box {
+  width: 100%;
+  height: 200px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #000;
+  margin-bottom: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 20px;
-  background: transparent !important;
 }
-
-.vault-error-card {
-  max-width: 560px;
+.wine-card__img {
   width: 100%;
-  background: rgba(18, 15, 12, 0.32);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1px solid rgba(217, 119, 6, 0.35);
-  border-radius: 12px;
-  padding: 34px 28px;
-  text-align: center;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
 }
-
-.vault-error-badge {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  color: var(--amber-glow);
+.wine-card__img:hover {
+  transform: scale(1.04);
+}
+.wine-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.wine-card__title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  color: #f59e0b;
+  text-decoration: none;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.wine-card__title:hover {
+  color: #fff;
+}
+.wine-card__badge {
   background: rgba(217, 119, 6, 0.2);
-  border: 1px solid var(--border-amber);
-  padding: 4px 14px;
-  border-radius: 16px;
-  margin-bottom: 16px;
+  color: #f59e0b;
+  border: 1px solid #78350f;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
 }
-
-.vault-error-code {
-  font-size: 72px;
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 3px;
-  color: var(--text-parchment);
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
-  margin-bottom: 10px;
-  font-family: Georgia, serif;
-}
-
-.vault-error-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--amber-glow);
+.wine-card__winery {
+  font-size: 13px;
+  color: #a8a29e;
+  font-style: italic;
   margin-bottom: 12px;
-  font-family: Georgia, serif;
+}
+.wine-card__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  font-size: 13px;
+}
+.wine-card__meta__item {
+  display: flex;
+  justify-content: space-between;
+  color: #a8a29e;
+}
+.wine-card__meta__label {
+  font-weight: 500;
+  color: #78716c;
+}
+.wine-card__meta__value {
+  color: #fef3c7;
+}
+.wine-card__footer-box {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(14, 12, 10, 0.6);
+  padding: 12px 16px;
+}
+.wine-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.wine-card__price {
+  font-size: 19px;
+  font-weight: 700;
+  color: #f59e0b;
+}
+.wine-card__ratings-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.wine-card__rating {
+  font-size: 12px;
+  color: #a8a29e;
+}
+.wine-card__rating--master {
+  color: #d4af37;
+  font-weight: 600;
+}
+.wine-card__stock-status {
+  font-size: 12px;
+  font-weight: 500;
+}
+.wine-card__stock-status--available {
+  color: #4ade80;
+}
+.wine-card__stock-status--empty {
+  color: #f87171;
+}
+.wine-card__actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
 }
 
-.vault-error-desc {
-  font-size: 14px;
-  line-height: 1.55;
-  color: #e7e5e4;
+.wine-detail {
+  background: rgba(20, 17, 14, 0.82);
+  border: 1px solid #78350f;
+  border-radius: 14px;
+  padding: 36px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  margin: 16px auto;
+  max-width: 1000px;
+}
+.wine-detail__layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 36px;
+}
+.wine-detail__image-box {
+  width: 100%;
+  height: 480px;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+.wine-detail__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wine-detail__content {
+  display: flex;
+  flex-direction: column;
+}
+.wine-detail__header {
+  padding-bottom: 20px;
   margin-bottom: 24px;
+  border-bottom: 1px solid rgba(217, 119, 6, 0.2);
 }
-
-.vault-error-actions {
+.wine-detail__header__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.wine-detail__header__title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  color: #f59e0b;
+}
+.wine-detail__header__badge {
+  background: rgba(217, 119, 6, 0.2);
+  color: #f59e0b;
+  border: 1px solid #78350f;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.wine-detail__header__winery {
+  font-size: 16px;
+  color: #a8a29e;
+  font-style: italic;
+  margin-bottom: 8px;
+}
+.wine-detail__header__meta {
+  font-size: 14px;
+  color: #a8a29e;
+}
+.wine-detail__header__harvest {
+  color: #f59e0b;
+  font-weight: 600;
+}
+.wine-detail__meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.wine-detail__meta-item {
+  background: rgba(20, 18, 16, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wine-detail__label {
+  font-size: 12px;
+  color: #a8a29e;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.wine-detail__value {
+  font-size: 16px;
+  color: #fef3c7;
+  font-weight: 600;
+}
+.wine-detail__value--master {
+  color: #d4af37;
+  font-weight: 700;
+}
+.wine-detail__value--pending {
+  color: #a8a29e;
+  font-style: italic;
+  font-weight: 400;
+}
+.wine-detail__value--available {
+  color: #4ade80;
+}
+.wine-detail__value--empty {
+  color: #f87171;
+}
+.wine-detail__notes {
+  background: rgba(18, 15, 12, 0.7);
+  border-left: 3px solid #d97706;
+  border-radius: 0 8px 8px 0;
+  padding: 16px 20px;
+  margin-bottom: 32px;
+}
+.wine-detail__notes__text {
+  color: #e2e8f0;
+  font-size: 14px;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.wine-detail__actions {
   display: flex;
   gap: 12px;
-  justify-content: center;
+  margin-top: auto;
   flex-wrap: wrap;
 }
 
-.vault-error-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: var(--amber-primary);
-  color: #0a0908;
-  font-weight: 700;
-  font-size: 14px;
-  padding: 10px 20px;
-  border-radius: 6px;
-  text-decoration: none;
-  border: 1px solid var(--amber-glow);
-  transform: none !important;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+.vault-card {
+  background: rgba(20, 17, 14, 0.82);
+  border: 1px solid #78350f;
+  border-radius: 12px;
+  padding: 32px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  width: 100%;
+  max-width: 520px;
 }
-
-.vault-error-btn-primary:hover {
-  background: var(--amber-glow);
-  color: #000;
-  transform: none !important;
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+.vault-card--wide {
+  max-width: 760px;
 }
-
-.vault-error-btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-parchment);
-  font-weight: 600;
-  font-size: 14px;
-  padding: 10px 18px;
-  border-radius: 6px;
-  text-decoration: none;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transform: none !important;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+.vault-card--narrow {
+  max-width: 460px;
 }
-
-.vault-error-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: var(--amber-primary);
-  color: var(--amber-glow);
-  transform: none !important;
-}
-
-/* Специфічні стилі профілю користувача та GDPR (Ітерація 2) */
 .vault-card--profile {
   max-width: 650px;
 }
+.vault-card--danger {
+  max-width: 600px;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+.vault-card__title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 24px;
+  color: #f59e0b;
+  margin-bottom: 8px;
+}
+.vault-card__title--compact {
+  margin-bottom: 4px;
+}
+.vault-card__title--danger {
+  color: #f87171;
+}
+.vault-card__subtitle {
+  color: #a8a29e;
+  font-size: 14px;
+  margin-bottom: 24px;
+  line-height: 1.5;
+}
+.vault-card__subtitle--spaced {
+  color: #e0e0e0;
+  margin-bottom: 20px;
+}
+.vault-card__footer {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-size: 13px;
+}
+.vault-card__footer__text {
+  color: #a8a29e;
+  margin-right: 6px;
+}
+.vault-card__footer__link {
+  color: #f59e0b;
+  text-decoration: none;
+  font-weight: 600;
+}
+.vault-card__footer__link:hover {
+  text-decoration: underline;
+}
 
-.vault-profile-header {
+.vault-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.vault-form--spaced {
+  margin-top: 24px;
+}
+.vault-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vault-form__group--hidden {
+  display: none;
+}
+.vault-form__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fef3c7;
+}
+.vault-form__label--checkbox {
+  margin-bottom: 0;
+  cursor: pointer;
+  font-size: 14px;
+}
+.vault-form__input, .vault-form__select, .vault-form__textarea,
+.vault-form input[type=text],
+.vault-form input[type=email],
+.vault-form input[type=password],
+.vault-form input[type=number],
+.vault-form select,
+.vault-form textarea {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(12, 10, 8, 0.85);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 6px;
+  color: #fef3c7;
+  font-size: 14px;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.vault-form__input:focus, .vault-form__select:focus, .vault-form__textarea:focus,
+.vault-form input[type=text]:focus,
+.vault-form input[type=email]:focus,
+.vault-form input[type=password]:focus,
+.vault-form input[type=number]:focus,
+.vault-form select:focus,
+.vault-form textarea:focus {
+  outline: none;
+  border-color: #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.3);
+}
+.vault-form__input::placeholder, .vault-form__select::placeholder, .vault-form__textarea::placeholder,
+.vault-form input[type=text]::placeholder,
+.vault-form input[type=email]::placeholder,
+.vault-form input[type=password]::placeholder,
+.vault-form input[type=number]::placeholder,
+.vault-form select::placeholder,
+.vault-form textarea::placeholder {
+  color: #78716c;
+}
+.vault-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+.vault-form__helptext {
+  font-size: 12px;
+  color: #a8a29e;
+  line-height: 1.4;
+}
+.vault-form__error {
+  font-size: 12px;
+  color: #f87171;
+  font-weight: 500;
+}
+.vault-form__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+  align-items: center;
+}
+.vault-form__actions--end {
+  justify-content: flex-end;
+}
+
+.vault-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.vault-btn--primary {
+  background: #d97706;
+  color: #0a0908;
+  font-weight: 700;
+  padding: 11px 22px;
+  border: 1px solid #f59e0b;
+}
+.vault-btn--primary:hover {
+  background: #f59e0b;
+  color: #000;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+}
+.vault-btn--primary--cta {
+  padding: 14px 28px;
+  font-size: 15px;
+}
+.vault-btn--secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fef3c7;
+  font-weight: 600;
+  padding: 11px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.vault-btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #d97706;
+  color: #f59e0b;
+}
+.vault-btn--danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.vault-btn--danger:hover {
+  background: rgba(239, 68, 68, 0.3);
+  border-color: #ef4444;
+  color: #fff;
+}
+.vault-btn--sm {
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 4px;
+}
+.vault-btn--sm--edit {
+  background: rgba(217, 119, 6, 0.15);
+  color: #f59e0b;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+}
+.vault-btn--sm--edit:hover {
+  background: rgba(217, 119, 6, 0.3);
+  color: #fff;
+}
+.vault-btn--sm--delete {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+.vault-btn--sm--delete:hover {
+  background: rgba(239, 68, 68, 0.25);
+  color: #fff;
+}
+
+.vault-role-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: rgba(18, 15, 12, 0.55);
+  border: 1px solid rgba(217, 119, 6, 0.3);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 6px;
+}
+.vault-role-selector__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  color: #fef3c7;
+  font-size: 14px;
+  margin-bottom: 0;
+}
+.vault-role-selector__radio {
+  width: 18px;
+  height: 18px;
+  accent-color: #d97706;
+  cursor: pointer;
+}
+
+.vault-checkbox__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+.vault-checkbox__input {
+  width: 18px;
+  height: 18px;
+  accent-color: #d97706;
+  cursor: pointer;
+}
+.vault-checkbox__label {
+  margin-bottom: 0;
+  cursor: pointer;
+  font-size: 14px;
+  color: #fef3c7;
+}
+
+.vault-profile__header {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1520,22 +865,20 @@
   margin-bottom: 20px;
   border-bottom: 1px solid rgba(217, 119, 6, 0.2);
 }
-
-.vault-profile-avatar {
+.vault-profile__avatar {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--amber-primary), #7f1d1d);
+  background: linear-gradient(135deg, #d97706, #7f1d1d);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 24px;
   font-weight: 700;
   color: #fff;
-  border: 2px solid var(--border-amber);
+  border: 2px solid #78350f;
 }
-
-.vault-badge {
+.vault-profile__badge {
   display: inline-block;
   padding: 4px 10px;
   border-radius: 12px;
@@ -1543,33 +886,28 @@
   font-weight: 600;
   text-transform: uppercase;
 }
-
-.vault-badge--chief, .vault-badge--admin {
+.vault-profile__badge--chief, .vault-profile__badge--admin {
   background: rgba(245, 158, 11, 0.2);
-  color: var(--amber-glow);
-  border: 1px solid var(--border-amber);
+  color: #f59e0b;
+  border: 1px solid #78350f;
 }
-
-.vault-badge--sommelier {
+.vault-profile__badge--sommelier {
   background: rgba(185, 28, 28, 0.2);
   color: #fca5a5;
   border: 1px solid rgba(185, 28, 28, 0.4);
 }
-
-.vault-badge--buyer {
+.vault-profile__badge--buyer {
   background: rgba(59, 130, 246, 0.15);
   color: #93c5fd;
   border: 1px solid rgba(59, 130, 246, 0.3);
 }
-
-.vault-profile-details {
+.vault-profile__details {
   display: flex;
   flex-direction: column;
   gap: 14px;
   margin-bottom: 28px;
 }
-
-.vault-profile-row {
+.vault-profile__row {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1578,32 +916,26 @@
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.05);
 }
-
-.vault-profile-label {
-  color: var(--text-muted);
+.vault-profile__label {
+  color: #a8a29e;
   font-size: 14px;
 }
-
-.vault-profile-value {
-  color: var(--text-parchment);
+.vault-profile__value {
+  color: #fef3c7;
   font-weight: 500;
   font-size: 14px;
 }
-
-.vault-status-active {
+.vault-profile__value--active {
   color: #4ade80;
 }
-
-.vault-status-inactive {
+.vault-profile__value--inactive {
   color: #94a3b8;
 }
-
-.vault-status-suspended {
+.vault-profile__value--suspended {
   color: #f87171;
   font-weight: 600;
 }
-
-.vault-profile-actions {
+.vault-profile__actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1611,31 +943,7 @@
   flex-wrap: wrap;
 }
 
-.vault-btn-danger {
-  background: rgba(239, 68, 68, 0.15);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  padding: 10px 18px;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.vault-btn-danger:hover {
-  background: rgba(239, 68, 68, 0.3);
-  border-color: #ef4444;
-  color: #fff;
-}
-
-.vault-card--danger {
-  max-width: 600px;
-  border-color: rgba(239, 68, 68, 0.3);
-}
-
-.vault-gdpr-box {
+.vault-delete-box {
   background: rgba(20, 15, 15, 0.8);
   border-left: 4px solid #ef4444;
   padding: 16px;
@@ -1644,18 +952,96 @@
   line-height: 1.6;
   color: #e2e8f0;
 }
-
-.vault-gdpr-box ul {
-  margin: 10px 0 0 18px;
+.vault-delete-box__title {
+  margin-bottom: 8px;
+}
+.vault-delete-box__strong {
+  color: #fff;
+}
+.vault-delete-box__list {
+  margin: 8px 0 0 18px;
   padding: 0;
 }
-
-.vault-gdpr-box li {
+.vault-delete-box__item {
   margin-bottom: 6px;
 }
 
-/* Повідомлення та Flash Alerts */
-.vault-messages-container {
+.vault-table-container {
+  background: rgba(20, 17, 14, 0.82);
+  border: 1px solid #78350f;
+  border-radius: 10px;
+  overflow-x: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  margin-bottom: 32px;
+}
+
+.vault-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+.vault-table__head {
+  background: rgba(14, 12, 10, 0.9);
+}
+.vault-table__row {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.vault-table__row:hover {
+  background: rgba(217, 119, 6, 0.06);
+}
+.vault-table__th {
+  color: #f59e0b;
+  padding: 12px 16px;
+  border-bottom: 1px solid #78350f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.vault-table__td {
+  padding: 12px 16px;
+  color: #fef3c7;
+  vertical-align: middle;
+}
+.vault-table__td--title {
+  color: #f59e0b;
+  font-weight: 600;
+}
+.vault-table__td--author {
+  color: #a8a29e;
+  font-weight: 600;
+}
+
+.vault-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 32px 0;
+}
+.vault-pagination__link {
+  background: rgba(20, 17, 14, 0.8);
+  border: 1px solid #78350f;
+  color: #f59e0b;
+  padding: 8px 16px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.vault-pagination__link:hover {
+  background: #d97706;
+  color: #000;
+}
+.vault-pagination__info {
+  font-size: 13px;
+  color: #a8a29e;
+}
+
+.vault-messages {
   max-width: 800px;
   margin: 16px auto 24px;
   padding: 0 16px;
@@ -1672,7 +1058,35 @@
   border-radius: 8px;
   font-size: 14px;
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   animation: vaultSlideDown 0.3s ease;
+}
+.vault-alert--success {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #86efac;
+}
+.vault-alert--info {
+  background: rgba(59, 130, 246, 0.15);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+  color: #93c5fd;
+}
+.vault-alert--warning {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+}
+.vault-alert--error, .vault-alert--danger {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+}
+.vault-alert__icon {
+  font-size: 16px;
+  font-weight: bold;
+}
+.vault-alert__text {
+  flex: 1;
 }
 
 @keyframes vaultSlideDown {
@@ -1685,88 +1099,186 @@
     transform: translateY(0);
   }
 }
-
-.vault-alert--success {
-  background: rgba(34, 197, 94, 0.15);
-  border: 1px solid rgba(34, 197, 94, 0.4);
-  color: #86efac;
-}
-
-.vault-alert--info {
-  background: rgba(59, 130, 246, 0.15);
-  border: 1px solid rgba(59, 130, 246, 0.4);
-  color: #93c5fd;
-}
-
-.vault-alert--warning {
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #fde68a;
-}
-
-.vault-alert--error, .vault-alert--danger {
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  color: #fca5a5;
-}
-
-.vault-alert__icon {
-  font-size: 16px;
-  font-weight: bold;
-}
-
-.vault-alert__text {
-  flex: 1;
-}
-
-.vault-checkbox-row {
+.vault-error {
+  min-height: calc(100vh - 160px);
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-top: 6px;
+  justify-content: center;
+  padding: 40px 20px;
+  background: transparent;
 }
-
-.vault-form-checkbox {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--amber-primary);
-  cursor: pointer;
+.vault-error__card {
+  max-width: 560px;
+  width: 100%;
+  background: rgba(18, 15, 12, 0.32);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  border-radius: 12px;
+  padding: 34px 28px;
+  text-align: center;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
-
-.vault-form-label--checkbox {
-  margin-bottom: 0 !important;
-  cursor: pointer;
+.vault-error__badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #f59e0b;
+  background: rgba(217, 119, 6, 0.2);
+  border: 1px solid #78350f;
+  padding: 4px 14px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.vault-error__code {
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 3px;
+  color: #fef3c7;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+  margin-bottom: 10px;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.vault-error__title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f59e0b;
+  margin-bottom: 12px;
+  font-family: Georgia, "Times New Roman", serif;
+}
+.vault-error__desc {
   font-size: 14px;
-  color: var(--text-parchment);
+  line-height: 1.55;
+  color: #e7e5e4;
+  margin-bottom: 24px;
 }
-
-.vault-role-selector {
+.vault-error__actions {
   display: flex;
-  flex-direction: column;
   gap: 12px;
-  background: rgba(18, 15, 12, 0.55);
-  border: 1px solid rgba(217, 119, 6, 0.3);
-  border-radius: 8px;
-  padding: 14px 16px;
-  margin-top: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
 }
 
-.vault-role-option {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  color: var(--text-parchment);
-  font-size: 14px;
-  margin-bottom: 0 !important;
+.vault-footer {
+  margin-top: auto;
+  border-top: 1px solid rgba(217, 119, 6, 0.2);
+  background: rgba(10, 9, 8, 0.95);
+  padding: 24px;
+  text-align: center;
+}
+.vault-footer__text {
+  font-size: 13px;
+  color: #78716c;
 }
 
-.vault-role-radio {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--amber-primary);
-  cursor: pointer;
+@media (max-width: 860px) {
+  .vault-header__burger {
+    display: flex;
+  }
+  .vault-header__navigation {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: rgba(14, 12, 10, 0.98);
+    border-bottom: 2px solid #78350f;
+    padding: 20px 24px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  }
+  .vault-header__navigation.is-open {
+    display: block;
+  }
+  .vault-menu {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .vault-menu__item {
+    width: 100%;
+  }
+  .vault-menu__link {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+  }
+  .vault-menu__user-box {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: none;
+    border-top: 1px solid rgba(217, 119, 6, 0.2);
+    padding-top: 14px;
+    justify-content: space-between;
+  }
+  .wine-detail__layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .wine-detail__image-box {
+    height: 340px;
+  }
+  .vault-hero {
+    padding: 48px 24px;
+  }
+  .vault-hero__title {
+    font-size: 32px;
+  }
+  .vault-hero__subtitle {
+    font-size: 16px;
+  }
 }
-
-
-
+@media (max-width: 480px) {
+  .vault-main {
+    padding: 20px 14px;
+  }
+  .vault-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .wine-detail {
+    padding: 20px 16px;
+  }
+  .wine-detail__image-box {
+    height: 260px;
+  }
+  .wine-detail__meta-grid {
+    grid-template-columns: 1fr;
+  }
+  .vault-card {
+    padding: 20px 16px;
+  }
+  .vault-hero {
+    padding: 36px 16px;
+    margin-bottom: 32px;
+  }
+  .vault-hero__title {
+    font-size: 26px;
+  }
+  .vault-hero__subtitle {
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+  .vault-profile__row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .vault-profile__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .vault-profile__actions .vault-btn {
+    width: 100%;
+    text-align: center;
+  }
+  .vault-form__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .vault-form__actions .vault-btn {
+    width: 100%;
+  }
+}

@@ -133,7 +133,7 @@ class AccountsTests(TestCase):
         # Перехід на сторінку підтвердження
         confirm_resp = self.client.get(reverse("account-delete"))
         self.assertEqual(confirm_resp.status_code, 200)
-        self.assertContains(confirm_resp, "GDPR")
+        self.assertContains(confirm_resp, "Видалення облікового запису")
 
         # Відправка POST на видалення
         delete_resp = self.client.post(reverse("account-delete"), follow=True)

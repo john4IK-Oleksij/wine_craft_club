@@ -49,53 +49,53 @@
       </div>
 
       <!-- Назва виноробні (динамічне поле для винороба) -->
-      <div class="vault-form-group" id="vault-winery-field-group" style="display: none;">
-        <label for="{{ form.winery_name.id_for_label }}" class="vault-form-label">{{ form.winery_name.label }}</label>
+      <div class="vault-form__group vault-form__group--hidden" id="vault-winery-field-group">
+        <label for="{{ form.winery_name.id_for_label }}" class="vault-form__label">{{ form.winery_name.label }}</label>
         {{ form.winery_name }}
         {% if form.winery_name.help_text %}
-          <span class="vault-form-helptext">{{ form.winery_name.help_text }}</span>
+          <span class="vault-form__helptext">{{ form.winery_name.help_text }}</span>
         {% endif %}
         {% for error in form.winery_name.errors %}
-          <span class="vault-form-error">{{ error }}</span>
+          <span class="vault-form__error">{{ error }}</span>
         {% endfor %}
       </div>
 
       <!-- Паролі -->
-      <div class="vault-form-group">
-        <label for="{{ form.password1.id_for_label }}" class="vault-form-label">{{ form.password1.label }}</label>
+      <div class="vault-form__group">
+        <label for="{{ form.password1.id_for_label }}" class="vault-form__label">{{ form.password1.label }}</label>
         {{ form.password1 }}
         {% if form.password1.help_text %}
-          <span class="vault-form-helptext">{{ form.password1.help_text }}</span>
+          <span class="vault-form__helptext">{{ form.password1.help_text }}</span>
         {% endif %}
         {% for error in form.password1.errors %}
-          <span class="vault-form-error">{{ error }}</span>
+          <span class="vault-form__error">{{ error }}</span>
         {% endfor %}
       </div>
 
-      <div class="vault-form-group">
-        <label for="{{ form.password2.id_for_label }}" class="vault-form-label">{{ form.password2.label }}</label>
+      <div class="vault-form__group">
+        <label for="{{ form.password2.id_for_label }}" class="vault-form__label">{{ form.password2.label }}</label>
         {{ form.password2 }}
         {% for error in form.password2.errors %}
-          <span class="vault-form-error">{{ error }}</span>
+          <span class="vault-form__error">{{ error }}</span>
         {% endfor %}
       </div>
 
       <!-- Маркетингова підписка (для покупця) -->
-      <div class="vault-form-group" id="vault-subscribe-field-group">
-        <div class="vault-checkbox-row">
+      <div class="vault-form__group" id="vault-subscribe-field-group">
+        <div class="vault-checkbox__row">
           {{ form.is_subscribed }}
-          <label for="{{ form.is_subscribed.id_for_label }}" class="vault-form-label vault-form-label--checkbox">
+          <label for="{{ form.is_subscribed.id_for_label }}" class="vault-checkbox__label">
             {{ form.is_subscribed.label }}
           </label>
         </div>
       </div>
 
-      <button type="submit" class="vault-btn-primary" id="vault-submit-btn">Створити акаунт</button>
+      <button type="submit" class="vault-btn vault-btn--primary" id="vault-submit-btn">Створити акаунт</button>
     </form>
 
     <p class="vault-card__footer">
-      <span class="vault-card__footer-text">Вже маєте обліковий запис?</span>
-      <a href="{% url 'login' %}" class="vault-link-highlight">Увійти</a>
+      <span class="vault-card__footer__text">Вже маєте обліковий запис?</span>
+      <a href="{% url 'login' %}" class="vault-card__footer__link">Увійти</a>
     </p>
   </div>
 </div>
@@ -112,10 +112,10 @@
       const isSommelier = selected && selected.value === 'sommelier';
       
       if (wineryGroup) {
-        wineryGroup.style.display = isSommelier ? 'block' : 'none';
+        wineryGroup.classList.toggle('vault-form__group--hidden', !isSommelier);
       }
       if (subscribeGroup) {
-        subscribeGroup.style.display = isSommelier ? 'none' : 'block';
+        subscribeGroup.classList.toggle('vault-form__group--hidden', isSommelier);
       }
       if (submitBtn) {
         submitBtn.textContent = isSommelier ? 'Зареєструватися як винороб' : 'Зареєструватися як покупець';

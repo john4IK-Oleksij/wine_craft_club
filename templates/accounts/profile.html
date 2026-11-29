@@ -5,67 +5,67 @@
 {% block content %}
 <div class="vault-auth-container">
   <div class="vault-card vault-card--profile">
-    <div class="vault-profile-header">
-      <div class="vault-profile-avatar">
+    <div class="vault-profile__header">
+      <div class="vault-profile__avatar">
         <span>{{ user.username|make_list|first|upper }}</span>
       </div>
       <div>
-        <h1 class="vault-card__title" style="margin-bottom: 4px;">{{ user.username }}</h1>
-        <span class="vault-badge vault-badge--{{ profile.role|default:'buyer' }}">
+        <h1 class="vault-card__title vault-card__title--compact">{{ user.username }}</h1>
+        <span class="vault-profile__badge vault-profile__badge--{{ profile.role|default:'buyer' }}">
           {{ profile.role_label|default:'Покупець / Гість' }}
         </span>
       </div>
     </div>
 
-    <div class="vault-profile-details">
-      <div class="vault-profile-row">
-        <span class="vault-profile-label">Електронна пошта:</span>
-        <span class="vault-profile-value">{{ user.email|default:"Не вказано" }}</span>
+    <div class="vault-profile__details">
+      <div class="vault-profile__row">
+        <span class="vault-profile__label">Електронна пошта:</span>
+        <span class="vault-profile__value">{{ user.email|default:"Не вказано" }}</span>
       </div>
 
-      <div class="vault-profile-row">
-        <span class="vault-profile-label">Контактний телефон:</span>
-        <span class="vault-profile-value">{{ profile.phone|default:"Не вказано" }}</span>
+      <div class="vault-profile__row">
+        <span class="vault-profile__label">Контактний телефон:</span>
+        <span class="vault-profile__value">{{ profile.phone|default:"Не вказано" }}</span>
       </div>
 
       {% if not profile.is_sommelier %}
-      <div class="vault-profile-row">
-        <span class="vault-profile-label">Щотижнева розсилка новин:</span>
-        <span class="vault-profile-value">
+      <div class="vault-profile__row">
+        <span class="vault-profile__label">Щотижнева розсилка новин:</span>
+        <span class="vault-profile__value">
           {% if profile.is_subscribed %}
-            <span class="vault-status-active">✅ Підписано на дайджест</span>
+            <span class="vault-profile__value--active">✅ Підписано на дайджест</span>
           {% else %}
-            <span class="vault-status-inactive">❌ Підписка відсутня</span>
+            <span class="vault-profile__value--inactive">❌ Підписка відсутня</span>
           {% endif %}
         </span>
       </div>
       {% endif %}
 
       {% if profile.is_sommelier %}
-        <div class="vault-profile-row">
-          <span class="vault-profile-label">Виноробня / Шато:</span>
-          <span class="vault-profile-value">{{ profile.winery_name|default:"Приватний льох" }}</span>
+        <div class="vault-profile__row">
+          <span class="vault-profile__label">Виноробня / Шато:</span>
+          <span class="vault-profile__value">{{ profile.winery_name|default:"Приватний льох" }}</span>
         </div>
-        <div class="vault-profile-row">
-          <span class="vault-profile-label">Статус ліцензії:</span>
-          <span class="vault-profile-value">
+        <div class="vault-profile__row">
+          <span class="vault-profile__label">Статус ліцензії:</span>
+          <span class="vault-profile__value">
             {% if profile.is_suspended %}
-              <span class="vault-status-suspended">🛑 Призупинено: {{ profile.suspension_reason }}</span>
+              <span class="vault-profile__value--suspended">🛑 Призупинено: {{ profile.suspension_reason }}</span>
             {% else %}
-              <span class="vault-status-active">🟢 Активна ліцензія</span>
+              <span class="vault-profile__value--active">🟢 Активна ліцензія</span>
             {% endif %}
           </span>
         </div>
       {% endif %}
     </div>
 
-    <div class="vault-profile-actions">
+    <div class="vault-profile__actions">
       {% if profile.is_sommelier %}
-        <a href="{% url 'wine-list' %}" class="vault-btn-secondary">Перейти до свого льоху</a>
+        <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">Перейти до свого льоху</a>
       {% else %}
-        <a href="{% url 'index' %}" class="vault-btn-secondary">Переглянути вітрину вин</a>
+        <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">Переглянути вітрину вин</a>
       {% endif %}
-      <a href="{% url 'account-delete' %}" class="vault-btn-danger">Видалити мій профіль (GDPR)</a>
+      <a href="{% url 'account-delete' %}" class="vault-btn vault-btn--danger">Видалити мій профіль</a>
     </div>
   </div>
 </div>
