@@ -11,7 +11,7 @@
     <p style="margin: 0 0 4px 0;">Отримувач: {{ order.recipient_name }} ({{ order.phone }})</p>
     <p style="margin: 0 0 4px 0;">Місто: {{ order.city }}</p>
     <p style="margin: 0 0 4px 0;">Спосіб: {{ order.delivery_method }}</p>
-    <p style="margin: 0; font-weight: 700; color: #10b981;">Загальна вартість: {{ order.total_amount }} грн</p>
+    <p style="margin: 0; font-weight: 700; color: #10b981;">Загальна вартість: &euro;{{ order.total_amount }}</p>
   </div>
 
   <p>Слідкувати за статусом замовлення та номером ТТН ви завжди можете у своєму кабінеті покупця.</p>

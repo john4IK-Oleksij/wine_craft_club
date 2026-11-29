@@ -30,7 +30,7 @@
             {% for item in order.items.all %}
               <div class="order-preview-row">
                 <span>{{ item.wine_title }} ({{ item.quantity }} шт.)</span>
-                <span>{{ item.subtotal }} грн</span>
+                <span>&euro;{{ item.subtotal }}</span>
               </div>
             {% endfor %}
           </div>
@@ -38,7 +38,7 @@
           <div class="order-summary-card__footer">
             <div class="order-summary-card__total">
               <span class="order-summary-card__total-label">Всього:</span>
-              <span class="order-summary-card__total-val">{{ order.total_price }} грн</span>
+              <span class="order-summary-card__total-val">&euro;{{ order.total_price }}</span>
             </div>
 
             {% if order.tracking_number %}

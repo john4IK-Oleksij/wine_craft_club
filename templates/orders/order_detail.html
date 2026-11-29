@@ -88,9 +88,9 @@
                   <strong>{{ item.wine_title }}</strong>
                   <span class="order-item-winery">{{ item.winery_name }}</span>
                 </td>
-                <td>{{ item.unit_price }} грн</td>
+                <td>&euro;{{ item.unit_price }}</td>
                 <td>{{ item.quantity }} шт.</td>
-                <td style="text-align: right; font-weight: 700; color: #f59e0b;">{{ item.subtotal }} грн</td>
+                <td style="text-align: right; font-weight: 700; color: #f59e0b;">&euro;{{ item.subtotal }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -98,7 +98,7 @@
             <tr>
               <td colspan="3" style="font-weight: 700; text-align: right;">Загальна вартість:</td>
               <td style="text-align: right; font-weight: 700; color: #f59e0b; font-size: 18px;">
-                {{ order.total_price }} грн
+                &euro;{{ order.total_price }}
               </td>
             </tr>
           </tfoot>

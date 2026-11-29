@@ -25,6 +25,18 @@
         <div class="vault-form__group">
           <label for="{{ field.id_for_label }}" class="vault-form__label">{{ field.label }}</label>
           {{ field }}
+          {% if field.name == 'image' %}
+            {% if object and object.image %}
+              <div class="vault-image-preview-existing" style="margin-top: 8px;">
+                <span class="vault-form__helptext" style="color: var(--vault-gold); font-weight: 500;">Поточне фото пляшки у льоху:</span>
+                <img src="{{ object.get_image_url }}" alt="{{ object.title }}" style="max-height: 120px; border-radius: 8px; border: 1px solid var(--vault-gold); display: block; margin-top: 6px;" onerror="this.style.display='none';">
+              </div>
+            {% endif %}
+            <div id="new-image-preview-box" style="display: none; margin-top: 8px;">
+              <span class="vault-form__helptext" style="color: #4ade80; font-weight: 500;">Мініатюра обраного файлу:</span>
+              <img id="new-image-preview-img" src="#" alt="Мініатюра" style="max-height: 140px; border-radius: 8px; border: 2px solid #4ade80; display: block; margin-top: 6px;">
+            </div>
+          {% endif %}
           {% if field.help_text %}
             <span class="vault-form__helptext">{{ field.help_text }}</span>
           {% endif %}
@@ -43,4 +55,27 @@
     </form>
   </div>
 </div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const fileInput = document.querySelector('input[type="file"][name="image"]');
+    if (fileInput) {
+      fileInput.addEventListener('change', function(e) {
+        const file = e.target.files && e.target.files[0];
+        const previewBox = document.getElementById('new-image-preview-box');
+        const previewImg = document.getElementById('new-image-preview-img');
+        if (file && previewBox && previewImg) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            if (evt.target && evt.target.result) {
+              previewImg.src = evt.target.result;
+              previewBox.style.display = 'block';
+            }
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+    }
+  });
+</script>
 {% endblock %}

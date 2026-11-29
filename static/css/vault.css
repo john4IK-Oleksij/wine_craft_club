@@ -2412,16 +2412,112 @@
   margin-top: 4px;
 }
 
+.vault-cart-wrapper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 4px;
+}
+
 .vault-cart-badge {
+  position: absolute;
+  top: -7px;
+  right: -9px;
   background: #f59e0b;
   color: #120f0d;
-  border-radius: 10px;
-  padding: 2px 7px;
-  font-size: 11px;
-  font-weight: 700;
-  margin-left: 6px;
-  display: inline-block;
+  border-radius: 50%;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.7);
+  border: 1px solid #1a1614;
+  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.vault-cart-badge.badge-bounce {
+  transform: scale(1.4);
+}
+
+.cart-item__qty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.cart-item__qty-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #f59e0b;
+}
+
+.cart-item__qty-stepper {
+  display: flex;
+  align-items: center;
+  background: rgba(20, 16, 14, 0.9);
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cart-qty-form {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.cart-qty-btn {
+  background: transparent;
+  color: #f59e0b;
+  border: none;
+  font-size: 16px;
+  font-weight: 700;
+  width: 30px;
+  height: 32px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.cart-qty-btn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.25);
+  color: #fff;
+}
+
+.cart-qty-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.cart-qty-input {
+  width: 40px;
+  height: 32px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid rgba(212, 175, 55, 0.25);
+  border-right: 1px solid rgba(212, 175, 55, 0.25);
+  color: #fff;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  -moz-appearance: textfield;
+}
+
+.cart-qty-input::-webkit-outer-spin-button,
+.cart-qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 
 .cart-container,

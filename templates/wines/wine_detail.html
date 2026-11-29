@@ -7,7 +7,7 @@
 <div class="wine-detail">
   <div class="wine-detail__layout">
     <div class="wine-detail__image-box">
-      <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-detail__img">
+      <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-detail__img" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
     </div>
 
     <div class="wine-detail__content">
@@ -79,19 +79,19 @@
             <div class="vault-alert vault-alert--warning" style="margin-bottom: 12px; width: 100%;">
               ⚠️ Продажі цього винного дому тимчасово заморожено Метром. Замовлення недоступне.
             </div>
-            <a href="#ask-sommelier" class="vault-btn vault-btn--secondary">Запитати автора-сомельє</a>
+            <button type="button" class="vault-btn vault-btn--secondary" id="consultation-toggle-btn" onclick="toggleConsultationForm()">Запитати (Консультація)</button>
           {% elif wine.stock > 0 %}
             <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" class="wine-detail__cart-form" style="display: flex; gap: 10px; align-items: center; width: 100%; margin-bottom: 12px;">
               {% csrf_token %}
-              <input type="number" name="quantity" value="1" min="1" max="{{ wine.stock }}" class="vault-form__input vault-form__input--qty" style="max-width: 80px;">
+              <input type="hidden" name="quantity" value="1">
               <button type="submit" class="vault-btn vault-btn--primary">
                 🛒 Додати до кошика
               </button>
-              <a href="#ask-sommelier" class="vault-btn vault-btn--secondary">Консультація</a>
+              <button type="button" class="vault-btn vault-btn--secondary" id="consultation-toggle-btn" onclick="toggleConsultationForm()">Запитати (Консультація)</button>
             </form>
           {% else %}
             <span class="vault-badge-out-of-stock" style="margin-bottom: 12px;">Пляшки розпродано</span>
-            <a href="#ask-sommelier" class="vault-btn vault-btn--secondary">Запитати автора-сомельє</a>
+            <button type="button" class="vault-btn vault-btn--secondary" id="consultation-toggle-btn" onclick="toggleConsultationForm()">Запитати (Консультація)</button>
           {% endif %}
           <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">Назад до вітрини</a>
         {% endif %}
@@ -130,9 +130,9 @@
         </div>
       {% endif %}
 
-      <!-- 2. Форма відправки запитання покупцем -->
+      <!-- 2. Форма відправки запитання покупцем (розкривається за кліком на "Запитати (Консультація)") -->
       {% if not user.is_authenticated or user != wine.sommelier %}
-        <div class="vault-card wine-qa__ask-box">
+        <div class="vault-card wine-qa__ask-box" id="consultation-box" style="display: none; margin-top: 16px;">
           <div class="wine-qa__ask-header">
             <span class="wine-qa__ask-badge">Діалог з майстром</span>
             <h3 class="wine-qa__title">Запитати автора-сомельє</h3>
@@ -194,5 +194,29 @@
     </div>
   </section>
 </div>
+
+<script>
+  function toggleConsultationForm() {
+    var box = document.getElementById('consultation-box');
+    var btn = document.getElementById('consultation-toggle-btn');
+    if (box) {
+      if (box.style.display === 'none' || !box.style.display) {
+        box.style.display = 'block';
+        box.scrollIntoView({ behavior: 'smooth' });
+        if (btn) btn.classList.add('vault-btn--primary');
+      } else {
+        box.style.display = 'none';
+        if (btn) btn.classList.remove('vault-btn--primary');
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.location.hash === '#ask-sommelier' || document.querySelector('#consultation-box .vault-form__error')) {
+      var box = document.getElementById('consultation-box');
+      if (box) box.style.display = 'block';
+    }
+  });
+</script>
 {% endblock %}
 

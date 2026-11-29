@@ -61,54 +61,6 @@
   </article>
 </section>
 
-{% if stories %}
-<!-- Блок «А чи ви знали?..» — 3 плитки зі статтями Блогу (Ітерація 4) -->
-<section class="vault-stories-preview">
-  <div class="vault-stories-preview__header">
-    <div class="vault-stories-preview__titles">
-      <span class="vault-stories-preview__badge">Експертний клуб</span>
-      <h2 class="vault-stories-preview__title">А чи ви знали?..</h2>
-      <p class="vault-stories-preview__subtitle">
-        Цікаві факти, таємниці вінтажів та гастрономічні відкриття від нашого Метра
-      </p>
-    </div>
-    <a href="{% url 'blog' %}" class="vault-btn vault-btn--secondary vault-stories-preview__all-btn">
-      Перейти до блогу &rarr;
-    </a>
-  </div>
-
-  <div class="vault-stories-preview__grid">
-    {% for story in stories %}
-      <article class="story-card story-card--compact">
-        <a href="{{ story.get_absolute_url }}" class="story-card__cover-box">
-          <img src="{{ story.get_cover_url }}" alt="{{ story.title }}" class="story-card__cover-img" loading="lazy">
-          <span class="story-card__category-tag">{{ story.get_category_display }}</span>
-        </a>
-        <div class="story-card__body">
-          <div class="story-card__meta">
-            <span class="story-card__author">Метр: {{ story.author.username }}</span>
-            <span class="story-card__date">{{ story.created_at|date:"d.m.Y" }}</span>
-          </div>
-          <h3 class="story-card__title">
-            <a href="{{ story.get_absolute_url }}" class="story-card__title-link">
-              {{ story.title }}
-            </a>
-          </h3>
-          <p class="story-card__summary">
-            {{ story.summary|truncatewords:20 }}
-          </p>
-          <div class="story-card__actions">
-            <a href="{{ story.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--primary">
-              Читати статтю &rarr;
-            </a>
-          </div>
-        </div>
-      </article>
-    {% endfor %}
-  </div>
-</section>
-{% endif %}
-
 <!-- Публічна вітрина всіх пляшок для гостя та поціновувача -->
 <section id="vault-showcase" class="vault-showcase">
   <div class="vault-showcase__header">
@@ -124,7 +76,7 @@
         <article class="wine-card">
           <div class="wine-card__main">
             <div class="wine-card__image-box">
-              <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
+              <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
             </div>
             <div class="wine-card__top">
               <a href="{{ wine.get_absolute_url }}" class="wine-card__title">
@@ -216,4 +168,52 @@
     </div>
   {% endif %}
 </section>
+
+{% if stories %}
+<!-- Блок «А чи ви знали?..» — 3 плитки зі статтями Блогу (Ітерація 4) перед футером -->
+<section class="vault-stories-preview">
+  <div class="vault-stories-preview__header">
+    <div class="vault-stories-preview__titles">
+      <span class="vault-stories-preview__badge">Експертний клуб</span>
+      <h2 class="vault-stories-preview__title">А чи ви знали?..</h2>
+      <p class="vault-stories-preview__subtitle">
+        Цікаві факти, таємниці вінтажів та гастрономічні відкриття від нашого Метра
+      </p>
+    </div>
+    <a href="{% url 'blog' %}" class="vault-btn vault-btn--secondary vault-stories-preview__all-btn">
+      Перейти до блогу &rarr;
+    </a>
+  </div>
+
+  <div class="vault-stories-preview__grid">
+    {% for story in stories %}
+      <article class="story-card story-card--compact">
+        <a href="{{ story.get_absolute_url }}" class="story-card__cover-box">
+          <img src="{{ story.get_cover_url }}" alt="{{ story.title }}" class="story-card__cover-img" loading="lazy" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
+          <span class="story-card__category-tag">{{ story.get_category_display }}</span>
+        </a>
+        <div class="story-card__body">
+          <div class="story-card__meta">
+            <span class="story-card__author">Метр: {{ story.author.username }}</span>
+            <span class="story-card__date">{{ story.created_at|date:"d.m.Y" }}</span>
+          </div>
+          <h3 class="story-card__title">
+            <a href="{{ story.get_absolute_url }}" class="story-card__title-link">
+              {{ story.title }}
+            </a>
+          </h3>
+          <p class="story-card__summary">
+            {{ story.summary|truncatewords:20 }}
+          </p>
+          <div class="story-card__actions">
+            <a href="{{ story.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--primary">
+              Читати статтю &rarr;
+            </a>
+          </div>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% endblock %}

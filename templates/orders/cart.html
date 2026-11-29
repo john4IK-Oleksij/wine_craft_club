@@ -46,7 +46,7 @@
         {% for item in items %}
           <div class="cart-item {% if item.is_sommelier_suspended %}cart-item--suspended{% elif item.is_out_of_stock %}cart-item--out-of-stock{% endif %}">
             <div class="cart-item__img-wrap">
-              <img src="{{ item.wine.get_image_url }}" alt="{{ item.wine.title }}" class="cart-item__img" loading="lazy">
+              <img src="{{ item.wine.get_image_url }}" alt="{{ item.wine.title }}" class="cart-item__img" loading="lazy" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
             </div>
 
             <div class="cart-item__info">
@@ -82,34 +82,45 @@
             </div>
 
             <div class="cart-item__controls">
-              <!-- Форма оновлення кількості -->
-              <form action="{% url 'cart-update' item_id=item.pk %}" method="post" class="cart-item__qty-form">
-                {% csrf_token %}
-                <label for="qty-{{ item.pk }}" class="cart-item__qty-label">К-сть:</label>
-                <input 
-                  type="number" 
-                  name="quantity" 
-                  id="qty-{{ item.pk }}" 
-                  value="{{ item.quantity }}" 
-                  min="1" 
-                  max="{{ item.wine.stock }}" 
-                  class="vault-form__input vault-form__input--qty"
-                  {% if item.is_sommelier_suspended %}disabled{% endif %}
-                >
-                <button 
-                  type="submit" 
-                  class="vault-btn vault-btn--sm vault-btn--secondary"
-                  title="Оновити кількість"
-                  {% if item.is_sommelier_suspended %}disabled{% endif %}
-                >
-                  Оновити
-                </button>
-              </form>
+              <!-- Форма оновлення кількості зі степпером +/- -->
+              <div class="cart-item__qty-box">
+                <span class="cart-item__qty-title">Кількість</span>
+                <div class="cart-item__qty-stepper">
+                  <form action="{% url 'cart-update' item_id=item.pk %}" method="post" class="cart-qty-form" id="qty-form-{{ item.pk }}">
+                    {% csrf_token %}
+                    <button 
+                      type="button" 
+                      class="cart-qty-btn cart-qty-btn--minus" 
+                      onclick="stepCartQty('qty-input-{{ item.pk }}', -1, 'qty-form-{{ item.pk }}')" 
+                      {% if item.is_sommelier_suspended or item.quantity <= 1 %}disabled{% endif %}
+                      title="Зменшити кількість"
+                    >−</button>
+                    <input 
+                      type="number" 
+                      name="quantity" 
+                      id="qty-input-{{ item.pk }}" 
+                      value="{{ item.quantity }}" 
+                      min="1" 
+                      max="{{ item.wine.stock }}" 
+                      class="cart-qty-input"
+                      onchange="document.getElementById('qty-form-{{ item.pk }}').submit()"
+                      {% if item.is_sommelier_suspended %}disabled{% endif %}
+                    >
+                    <button 
+                      type="button" 
+                      class="cart-qty-btn cart-qty-btn--plus" 
+                      onclick="stepCartQty('qty-input-{{ item.pk }}', 1, 'qty-form-{{ item.pk }}')" 
+                      {% if item.is_sommelier_suspended or item.quantity >= item.wine.stock %}disabled{% endif %}
+                      title="Збільшити кількість"
+                    >+</button>
+                  </form>
+                </div>
+              </div>
 
               <!-- Ціна та підсумок -->
               <div class="cart-item__pricing">
-                <span class="cart-item__unit-price">{{ item.wine.price }} грн / шт.</span>
-                <span class="cart-item__subtotal">{{ item.subtotal }} грн</span>
+                <span class="cart-item__unit-price">&euro;{{ item.wine.price }} / шт.</span>
+                <span class="cart-item__subtotal">&euro;{{ item.subtotal }}</span>
               </div>
 
               <!-- Видалення з кошика -->
@@ -136,7 +147,7 @@
 
           <div class="cart-summary__row cart-summary__row--total">
             <span>Загальна сума:</span>
-            <span class="cart-summary__total-amount">{{ cart.total_price }} грн</span>
+            <span class="cart-summary__total-amount">&euro;{{ cart.total_price }}</span>
           </div>
 
           <p class="cart-summary__shipping-note">

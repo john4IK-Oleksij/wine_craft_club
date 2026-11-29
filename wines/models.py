@@ -296,7 +296,7 @@ class WineStory(models.Model):
                 return self.cover_image.url
             except ValueError:
                 pass
-        return static("img/default_wine.png")
+        return static("img/vins artisanaux.jpg")
 
 
 class WineQuestion(models.Model):

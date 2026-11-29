@@ -52,7 +52,7 @@
       <article class="wine-card {% if user.profile.is_suspended %}wine-card--suspended{% endif %}">
         <div class="wine-card__main">
           <div class="wine-card__image-box">
-            <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
+            <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy" onerror="this.onerror=null; this.src='{% static 'img/vins artisanaux.jpg' %}';">
           </div>
           <div class="wine-card__top">
             <a href="{{ wine.get_absolute_url }}" class="wine-card__title">

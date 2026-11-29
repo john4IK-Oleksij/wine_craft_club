@@ -41,7 +41,7 @@
 
           <div class="vault-form__actions" style="margin-top: 32px;">
             <button type="submit" class="vault-btn vault-btn--primary vault-btn--lg">
-              Підтвердити замовлення ({{ cart.total_price }} грн)
+              Підтвердити замовлення (&euro;{{ cart.total_price }})
             </button>
             <a href="{% url 'cart' %}" class="vault-btn vault-btn--secondary">
               ← Повернутися до кошика
@@ -62,16 +62,16 @@
               <div class="checkout-item__details">
                 <span class="checkout-item__title">{{ item.wine.title }}</span>
                 <span class="checkout-item__meta">{{ item.wine.winery }} ({{ item.wine.year }})</span>
-                <span class="checkout-item__qty-price">{{ item.quantity }} шт. × {{ item.wine.price }} грн</span>
+                <span class="checkout-item__qty-price">{{ item.quantity }} шт. × &euro;{{ item.wine.price }}</span>
               </div>
-              <span class="checkout-item__subtotal">{{ item.subtotal }} грн</span>
+              <span class="checkout-item__subtotal">&euro;{{ item.subtotal }}</span>
             </div>
           {% endfor %}
         </div>
 
         <div class="cart-summary__row cart-summary__row--total" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(217, 119, 6, 0.3);">
           <span>Всього до сплати:</span>
-          <span class="cart-summary__total-amount">{{ cart.total_price }} грн</span>
+          <span class="cart-summary__total-amount">&euro;{{ cart.total_price }}</span>
         </div>
 
         <div class="checkout-guarantee-box">

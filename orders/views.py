@@ -7,7 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
 from django.db import transaction
 from django.db.models import F
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
 from django.views.generic import DetailView, ListView
@@ -50,19 +50,25 @@ class AddToCartView(View):
 
         # Перевірка ліцензії сомельє: не дозволяємо додавати вина заблокованих майстрів
         profile = getattr(wine.sommelier, "profile", None)
+        is_ajax = (
+            request.headers.get("x-requested-with") == "XMLHttpRequest"
+            or request.POST.get("ajax") == "1"
+        )
         if profile and profile.is_suspended:
-            messages.error(
-                request,
+            msg = (
                 f"Винний дім сомельє {wine.sommelier.username} тимчасово призупинив продажі. "
-                "Ця пляшка недоступна для замовлення.",
+                "Ця пляшка недоступна для замовлення."
             )
+            if is_ajax:
+                return JsonResponse({"status": "error", "message": msg}, status=400)
+            messages.error(request, msg)
             return redirect(wine.get_absolute_url())
 
         if wine.stock <= 0:
-            messages.error(
-                request,
-                f"На жаль, вино «{wine.title}» зараз відсутнє на складі.",
-            )
+            msg = f"На жаль, вино «{wine.title}» зараз відсутнє на складі."
+            if is_ajax:
+                return JsonResponse({"status": "error", "message": msg}, status=400)
+            messages.error(request, msg)
             return redirect(wine.get_absolute_url())
 
         raw_qty = request.POST.get("quantity", "1")
@@ -96,11 +102,21 @@ class AddToCartView(View):
             item.quantity = quantity
             item.save()
 
-        messages.success(
-            request,
-            f"«{wine.title}» ({item.quantity} шт.) успішно додано до вашого винного кошика!",
+        success_msg = (
+            f"«{wine.title}» ({item.quantity} шт.) успішно додано до вашого винного кошика!"
         )
-        return redirect("cart")
+        if is_ajax:
+            return JsonResponse({
+                "status": "ok",
+                "cart_items_count": cart.total_quantity,
+                "message": success_msg,
+            })
+
+        messages.success(request, success_msg)
+        referer = request.META.get("HTTP_REFERER")
+        if referer:
+            return redirect(referer)
+        return redirect(wine.get_absolute_url())
 
 
 class UpdateCartItemView(View):
