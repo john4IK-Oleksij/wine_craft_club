@@ -36,6 +36,11 @@
           <li class="vault-menu__item">
             <a href="{% url 'blog' %}" class="vault-menu__link">Блог</a>
           </li>
+          <li class="vault-menu__item">
+            <a href="{% url 'cart' %}" class="vault-menu__link vault-menu__link--cart">
+              🛒 Кошик{% if cart_items_count %} <span class="vault-cart-badge">{{ cart_items_count }}</span>{% endif %}
+            </a>
+          </li>
           {% if user.is_authenticated %}
             <!-- Сторінки виключно для авторизованого винороба / сомельє -->
             {% if user.profile.is_sommelier %}
@@ -67,6 +72,12 @@
                 <a href="{% url 'cellar-overview' %}" class="vault-menu__link vault-menu__link--curator">
                   Куратор
                 </a>
+              </li>
+            {% endif %}
+
+            {% if not user.profile.is_sommelier %}
+              <li class="vault-menu__item">
+                <a href="{% url 'order-list' %}" class="vault-menu__link">Мої замовлення</a>
               </li>
             {% endif %}
 

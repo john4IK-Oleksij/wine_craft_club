@@ -1,0 +1,302 @@
+from __future__ import annotations
+
+from typing import Any, cast
+
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.models import User
+from django.db import transaction
+from django.db.models import F
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views import View
+from django.views.generic import DetailView, ListView
+
+from config.emails import send_vault_email
+from wines.models import Wine
+
+from .forms import CheckoutForm
+from .models import CartItem, Order, OrderItem
+from .services import get_or_create_cart
+
+
+class CartDetailView(View):
+    """Детальний перегляд кошика з перевіркою Soft Lock сомельє (Ітерація 7.1 та 7.2)"""
+
+    template_name = "orders/cart.html"
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        cart = get_or_create_cart(request)
+        items = cart.items.select_related("wine", "wine__sommelier", "wine__sommelier__profile")
+
+        context: dict[str, Any] = {
+            "cart": cart,
+            "items": items,
+            "has_suspended_items": cart.has_suspended_items,
+            "has_out_of_stock_items": cart.has_out_of_stock_items,
+            "is_checkout_ready": cart.is_checkout_ready,
+        }
+        return render(request, self.template_name, context)
+
+
+class AddToCartView(View):
+    """Додавання пляшки вина до кошика"""
+
+    def post(self, request: HttpRequest, wine_id: int) -> HttpResponse:
+        wine = get_object_or_404(
+            Wine.objects.select_related("sommelier", "sommelier__profile"),
+            pk=wine_id,
+        )
+
+        # Перевірка ліцензії сомельє: не дозволяємо додавати вина заблокованих майстрів
+        profile = getattr(wine.sommelier, "profile", None)
+        if profile and profile.is_suspended:
+            messages.error(
+                request,
+                f"Винний дім сомельє {wine.sommelier.username} тимчасово призупинив продажі. "
+                "Ця пляшка недоступна для замовлення.",
+            )
+            return redirect(wine.get_absolute_url())
+
+        if wine.stock <= 0:
+            messages.error(
+                request,
+                f"На жаль, вино «{wine.title}» зараз відсутнє на складі.",
+            )
+            return redirect(wine.get_absolute_url())
+
+        raw_qty = request.POST.get("quantity", "1")
+        try:
+            quantity = max(1, int(raw_qty))
+        except ValueError:
+            quantity = 1
+
+        if quantity > wine.stock:
+            quantity = wine.stock
+            messages.warning(
+                request,
+                f"Кількість обмежено наявним залишком на складі ({wine.stock} пляшок).",
+            )
+
+        cart = get_or_create_cart(request)
+        item, created = CartItem.objects.get_or_create(cart=cart, wine=wine)
+
+        if not created:
+            new_qty = item.quantity + quantity
+            if new_qty > wine.stock:
+                item.quantity = wine.stock
+                messages.warning(
+                    request,
+                    f"Досягнуто ліміту залишку на складі для вина «{wine.title}».",
+                )
+            else:
+                item.quantity = new_qty
+            item.save()
+        else:
+            item.quantity = quantity
+            item.save()
+
+        messages.success(
+            request,
+            f"«{wine.title}» ({item.quantity} шт.) успішно додано до вашого винного кошика!",
+        )
+        return redirect("cart")
+
+
+class UpdateCartItemView(View):
+    """Оновлення кількості пляшок у позиції кошика"""
+
+    def post(self, request: HttpRequest, item_id: int) -> HttpResponse:
+        cart = get_or_create_cart(request)
+        item = get_object_or_404(CartItem, pk=item_id, cart=cart)
+
+        raw_qty = request.POST.get("quantity", "1")
+        try:
+            quantity = int(raw_qty)
+        except ValueError:
+            quantity = 1
+
+        if quantity <= 0:
+            item.delete()
+            messages.info(request, f"«{item.wine.title}» видалено з кошика.")
+        else:
+            if quantity > item.wine.stock:
+                item.quantity = item.wine.stock
+                messages.warning(
+                    request,
+                    f"Кількість встановлено на максимум складу ({item.wine.stock} шт.).",
+                )
+            else:
+                item.quantity = quantity
+            item.save()
+            messages.success(request, f"Кількість пляшок для «{item.wine.title}» оновлено.")
+
+        return redirect("cart")
+
+
+class RemoveCartItemView(View):
+    """Видалення позиції з винного кошика"""
+
+    def post(self, request: HttpRequest, item_id: int) -> HttpResponse:
+        cart = get_or_create_cart(request)
+        item = get_object_or_404(CartItem, pk=item_id, cart=cart)
+        wine_title = item.wine.title
+        item.delete()
+        messages.info(request, f"«{wine_title}» успішно видалено з вашого кошика.")
+        return redirect("cart")
+
+
+class CheckoutView(View):
+    """
+    Оформлення замовлення (Checkout) з атомарним списанням складу F('stock') - quantity
+    та відправкою листа-підтвердження (Ітерація 7.3 та 7.4)
+    """
+
+    template_name = "orders/checkout.html"
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        cart = get_or_create_cart(request)
+        if not cart.items.exists():
+            messages.warning(request, "Ваш кошик порожній. Оберіть вино на вітрині.")
+            return redirect("index")
+
+        if not cart.is_checkout_ready:
+            messages.error(
+                request,
+                "У вашому кошику є недоступні пляшки або перевищено залишок на складі. "
+                "Будь ласка, оновіть кошик перед оформленням.",
+            )
+            return redirect("cart")
+
+        initial_data: dict[str, Any] = {}
+        if request.user.is_authenticated:
+            user = request.user
+            profile = getattr(user, "profile", None)
+            full_name = f"{user.first_name} {user.last_name}".strip()
+            initial_data = {
+                "buyer_name": full_name or user.username,
+                "buyer_email": user.email,
+                "buyer_phone": profile.phone if profile else "",
+            }
+
+        form = CheckoutForm(initial=initial_data)
+        context: dict[str, Any] = {
+            "form": form,
+            "cart": cart,
+            "items": cart.items.select_related("wine"),
+        }
+        return render(request, self.template_name, context)
+
+    def post(self, request: HttpRequest) -> HttpResponse:
+        cart = get_or_create_cart(request)
+        if not cart.is_checkout_ready:
+            messages.error(request, "Неможливо оформити замовлення: перевірте наявність у кошику.")
+            return redirect("cart")
+
+        form = CheckoutForm(request.POST)
+        if not form.is_valid():
+            context = {
+                "form": form,
+                "cart": cart,
+                "items": cart.items.select_related("wine"),
+            }
+            return render(request, self.template_name, context)
+
+        # Атомарна транзакція захисту складу від перепродажу (Concurrency Lock)
+        try:
+            with transaction.atomic():
+                order: Order = form.save(commit=False)
+                if request.user.is_authenticated:
+                    order.user = cast(User, request.user)
+                order.total_price = cart.total_price
+                order.save()
+
+                cart_items = list(cart.items.select_related("wine"))
+                wine_ids = [item.wine_id for item in cart_items]
+
+                # Блокуємо записи у базі даних (SELECT FOR UPDATE)
+                locked_wines = {
+                    w.pk: w
+                    for w in Wine.objects.select_for_update().filter(pk__in=wine_ids)
+                }
+
+                for item in cart_items:
+                    locked_wine = locked_wines.get(item.wine_id)
+                    if not locked_wine or locked_wine.stock < item.quantity:
+                        raise ValueError(
+                            f"На жаль, залишку для «{item.wine.title}» недостатньо на складі!"
+                        )
+
+                    # Створення фіксованого знімка позиції замовлення
+                    OrderItem.objects.create(
+                        order=order,
+                        wine=locked_wine,
+                        wine_title=locked_wine.title,
+                        winery_name=locked_wine.winery,
+                        unit_price=locked_wine.price,
+                        quantity=item.quantity,
+                        subtotal=item.subtotal,
+                    )
+
+                    # Атомарне списання залишків на складі
+                    Wine.objects.filter(pk=locked_wine.pk).update(
+                        stock=F("stock") - item.quantity
+                    )
+
+                # Очищення кошика після успішного оформлення
+                cart.items.all().delete()
+
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("cart")
+
+        # Відправка листа-підтвердження покупцю через транспорт Gmail SMTP
+        def _send_receipt() -> None:
+            send_vault_email(
+                subject=f"Ваше замовлення #{order.pk} успішно прийнято — WINE VAULT",
+                recipient_list=[order.buyer_email],
+                template_name="emails/order_receipt.html",
+                context={
+                    "order": order,
+                },
+            )
+
+        transaction.on_commit(_send_receipt)
+
+        messages.success(
+            request,
+            f"Дякуємо! Ваше замовлення #{order.pk} успішно оформлено "
+            "та передано сомельє на збирання.",
+        )
+        return redirect(order.get_absolute_url())
+
+
+class OrderDetailView(DetailView):
+    """Детальний перегляд та онлайн-трекінг статусу замовлення (Ітерація 7.5)"""
+
+    model = Order
+    template_name = "orders/order_detail.html"
+    context_object_name = "order"
+    slug_field = "public_id"
+    slug_url_kwarg = "public_id"
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["order_items"] = self.object.items.select_related("wine")
+        return context
+
+
+class OrderListView(LoginRequiredMixin, ListView):
+    """Історія замовлень у кабінеті покупця"""
+
+    model = Order
+    template_name = "orders/order_list.html"
+    context_object_name = "orders"
+    paginate_by = 10
+
+    def get_queryset(self) -> Any:
+        return (
+            Order.objects.filter(user=self.request.user)
+            .prefetch_related("items")
+            .order_by("-created_at")
+        )

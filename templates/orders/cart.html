@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Винний кошик — WINE VAULT{% endblock %}
+
+{% block content %}
+<div class="cart-container">
+  <header class="cart-header">
+    <span class="vault-badge">Ексклюзивне замовлення</span>
+    <h1 class="cart-header__title">Ваш винний кошик</h1>
+    <p class="cart-header__subtitle">
+      Відібрані авторські вінтажі, зарезервовані для вашого замовлення безпосередньо з льохів майстрів.
+    </p>
+  </header>
+
+  {% if items %}
+    {% if has_suspended_items %}
+      <div class="vault-alert vault-alert--warning" style="margin-bottom: 24px;">
+        <span class="vault-alert__icon">⚠️</span>
+        <div class="vault-alert__content">
+          <strong>Увага! У вашому кошику є заблоковані позиції.</strong>
+          <p style="margin: 4px 0 0 0;">
+            Ліцензію деяких сомельє тимчасово призупинено регламентом Метра (Soft Lock). 
+            Ці пляшки не можна оформити до зняття обмежень. Видаліть їх або дочекайтеся розблокування для завершення замовлення.
+          </p>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if has_out_of_stock_items %}
+      <div class="vault-alert vault-alert--warning" style="margin-bottom: 24px;">
+        <span class="vault-alert__icon">⚠️</span>
+        <div class="vault-alert__content">
+          <strong>Перевищено складські залишки!</strong>
+          <p style="margin: 4px 0 0 0;">
+            Для окремих вінтажів замовлена кількість перевищує наявний запас у льоху сомельє. 
+            Будь ласка, зменшіть кількість відповідно до залишків.
+          </p>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="cart-layout">
+      <!-- Список позицій -->
+      <div class="cart-items">
+        {% for item in items %}
+          <div class="cart-item {% if item.is_sommelier_suspended %}cart-item--suspended{% elif item.is_out_of_stock %}cart-item--out-of-stock{% endif %}">
+            <div class="cart-item__img-wrap">
+              <img src="{{ item.wine.get_image_url }}" alt="{{ item.wine.title }}" class="cart-item__img" loading="lazy">
+            </div>
+
+            <div class="cart-item__info">
+              <div class="cart-item__top">
+                <span class="cart-item__winery">{{ item.wine.winery }} • {{ item.wine.region }}</span>
+                <span class="cart-item__vintage">{{ item.wine.year }}</span>
+              </div>
+
+              <h3 class="cart-item__title">
+                <a href="{{ item.wine.get_absolute_url }}">{{ item.wine.title }}</a>
+              </h3>
+
+              <div class="cart-item__sommelier">
+                Автор-сомельє: <strong>{{ item.wine.sommelier.username }}</strong>
+                {% if item.is_sommelier_suspended %}
+                  <span class="vault-badge-suspended">Ліцензію заморожено</span>
+                {% endif %}
+              </div>
+
+              {% if item.is_sommelier_suspended %}
+                <div class="cart-item__status-note cart-item__status-note--danger">
+                  Позиція заблокована для замовлення: ліцензія автора тимчасово на перевірці у Метра.
+                </div>
+              {% elif item.is_out_of_stock %}
+                <div class="cart-item__status-note cart-item__status-note--warning">
+                  Залишок на складі: лише {{ item.wine.stock }} шт.
+                </div>
+              {% else %}
+                <div class="cart-item__stock-ok">
+                  В наявності: {{ item.wine.stock }} пляшок
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="cart-item__controls">
+              <!-- Форма оновлення кількості -->
+              <form action="{% url 'cart-update' item_id=item.pk %}" method="post" class="cart-item__qty-form">
+                {% csrf_token %}
+                <label for="qty-{{ item.pk }}" class="cart-item__qty-label">К-сть:</label>
+                <input 
+                  type="number" 
+                  name="quantity" 
+                  id="qty-{{ item.pk }}" 
+                  value="{{ item.quantity }}" 
+                  min="1" 
+                  max="{{ item.wine.stock }}" 
+                  class="vault-form__input vault-form__input--qty"
+                  {% if item.is_sommelier_suspended %}disabled{% endif %}
+                >
+                <button 
+                  type="submit" 
+                  class="vault-btn vault-btn--sm vault-btn--secondary"
+                  title="Оновити кількість"
+                  {% if item.is_sommelier_suspended %}disabled{% endif %}
+                >
+                  Оновити
+                </button>
+              </form>
+
+              <!-- Ціна та підсумок -->
+              <div class="cart-item__pricing">
+                <span class="cart-item__unit-price">{{ item.wine.price }} грн / шт.</span>
+                <span class="cart-item__subtotal">{{ item.subtotal }} грн</span>
+              </div>
+
+              <!-- Видалення з кошика -->
+              <form action="{% url 'cart-remove' item_id=item.pk %}" method="post" class="cart-item__remove-form">
+                {% csrf_token %}
+                <button type="submit" class="vault-btn vault-btn--sm vault-btn--danger" title="Видалити з кошика">
+                  ✕ Видалити
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Підсумковий чек та кнопка Checkout -->
+      <aside class="cart-summary">
+        <div class="vault-card vault-card--summary">
+          <h2 class="cart-summary__title">Разом до сплати</h2>
+
+          <div class="cart-summary__row">
+            <span>Доступних пляшок:</span>
+            <strong>{{ cart.total_quantity }} шт.</strong>
+          </div>
+
+          <div class="cart-summary__row cart-summary__row--total">
+            <span>Загальна сума:</span>
+            <span class="cart-summary__total-amount">{{ cart.total_price }} грн</span>
+          </div>
+
+          <p class="cart-summary__shipping-note">
+            📦 Доставка розраховується перевізником (Нова Пошта) при отриманні або самовивіз із бутіка безкоштовно.
+          </p>
+
+          {% if is_checkout_ready %}
+            <a href="{% url 'checkout' %}" class="vault-btn vault-btn--primary vault-btn--fullwidth" style="margin-top: 20px;">
+              Оформити замовлення →
+            </a>
+          {% else %}
+            <button class="vault-btn vault-btn--primary vault-btn--fullwidth" disabled style="margin-top: 20px; opacity: 0.5; cursor: not-allowed;">
+              Оформлення заблоковано
+            </button>
+            <p class="cart-summary__blocked-help">
+              Будь ласка, видаліть заблоковані або відсутні товари для переходу до оформлення.
+            </p>
+          {% endif %}
+
+          <div style="margin-top: 16px; text-align: center;">
+            <a href="{% url 'index' %}" class="vault-btn vault-btn--sm vault-btn--secondary" style="width: 100%;">
+              ← Продовжити покупки на вітрині
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+  {% else %}
+    <!-- Порожній кошик -->
+    <div class="cart-empty">
+      <div class="cart-empty__icon">🍷</div>
+      <h2 class="cart-empty__title">Ваш винний кошик наразі порожній</h2>
+      <p class="cart-empty__text">
+        Ви ще не додали жодної пляшки з нашої авторської колекції. 
+        Завітайте до вітрини, щоб обрати найкращі вінтажі ручної роботи від українських та світових сомельє.
+      </p>
+      <a href="{% url 'index' %}" class="vault-btn vault-btn--primary">
+        Перейти до вітрини вин
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

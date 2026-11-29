@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Оформлення замовлення — WINE VAULT{% endblock %}
+
+{% block content %}
+<div class="checkout-container">
+  <header class="checkout-header">
+    <span class="vault-badge">Фінальний крок</span>
+    <h1 class="checkout-header__title">Оформлення замовлення</h1>
+    <p class="checkout-header__subtitle">
+      Вкажіть контактні дані та адресу доставки. Наш сомельє дбайливо спакує пляшки для транспортування.
+    </p>
+  </header>
+
+  <div class="checkout-layout">
+    <!-- Ліва колонка: Форма оформлення -->
+    <div class="checkout-form-box">
+      <div class="vault-card vault-card--fullwidth">
+        <h2 class="vault-card__title">Дані отримувача та доставка</h2>
+
+        <form method="post" class="vault-form" novalidate>
+          {% csrf_token %}
+
+          {% for field in form %}
+            <div class="vault-form__group">
+              <label for="{{ field.id_for_label }}" class="vault-form__label">
+                {{ field.label }}
+                {% if field.field.required %}<span style="color: #ef4444;">*</span>{% endif %}
+              </label>
+              {{ field }}
+
+              {% if field.help_text %}
+                <span class="vault-form__helptext">{{ field.help_text }}</span>
+              {% endif %}
+
+              {% for error in field.errors %}
+                <span class="vault-form__error">{{ error }}</span>
+              {% endfor %}
+            </div>
+          {% endfor %}
+
+          <div class="vault-form__actions" style="margin-top: 32px;">
+            <button type="submit" class="vault-btn vault-btn--primary vault-btn--lg">
+              Підтвердити замовлення ({{ cart.total_price }} грн)
+            </button>
+            <a href="{% url 'cart' %}" class="vault-btn vault-btn--secondary">
+              ← Повернутися до кошика
+            </a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Права колонка: Склад замовлення -->
+    <aside class="checkout-summary-box">
+      <div class="vault-card vault-card--summary">
+        <h2 class="cart-summary__title">Ваше замовлення</h2>
+
+        <div class="checkout-items-list">
+          {% for item in items %}
+            <div class="checkout-item">
+              <div class="checkout-item__details">
+                <span class="checkout-item__title">{{ item.wine.title }}</span>
+                <span class="checkout-item__meta">{{ item.wine.winery }} ({{ item.wine.year }})</span>
+                <span class="checkout-item__qty-price">{{ item.quantity }} шт. × {{ item.wine.price }} грн</span>
+              </div>
+              <span class="checkout-item__subtotal">{{ item.subtotal }} грн</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="cart-summary__row cart-summary__row--total" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(217, 119, 6, 0.3);">
+          <span>Всього до сплати:</span>
+          <span class="cart-summary__total-amount">{{ cart.total_price }} грн</span>
+        </div>
+
+        <div class="checkout-guarantee-box">
+          <p class="checkout-guarantee-item">
+            🔒 <strong>Гарантія автентичності:</strong> Усі пляшки постачаються виключно з сертифікованих погребів авторів-сомельє.
+          </p>
+          <p class="checkout-guarantee-item">
+            🍷 <strong>Температурний контроль:</strong> Дбайливе транспортування у спеціальних захисних винних кейсах.
+          </p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

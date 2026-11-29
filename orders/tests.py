@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase
+from django.urls import reverse
+
+from accounts.models import Role
+from wines.models import Wine
+
+from .models import Cart, DeliveryMethod, Order, OrderStatus
+
+User = get_user_model()
+
+
+class CartAndOrderTests(TestCase):
+    """Тестування кошика, оформлення замовлення, Soft Lock та списання складу (Ітерація 7)"""
+
+    def setUp(self) -> None:
+        # Сомельє А
+        self.sommelier = User.objects.create_user(
+            username="vigneron_pierre",
+            email="pierre@domaine.fr",
+            password="testpassword123",
+        )
+        self.sommelier.profile.role = Role.SOMMELIER
+        self.sommelier.profile.winery_name = "Domaine Pierre"
+        self.sommelier.profile.save()
+
+        # Покупець
+        self.buyer = User.objects.create_user(
+            username="buyer_oleksiy",
+            email="oleksiy@vault.ua",
+            password="testpassword123",
+        )
+
+        # Вино в наявності (10 шт.)
+        self.wine = Wine.objects.create(
+            title="Château Reserve 2020",
+            winery="Domaine Pierre",
+            region="Bordeaux",
+            year=2020,
+            wine_type="red",
+            grape="Cabernet Sauvignon",
+            price=Decimal("1200.00"),
+            stock=10,
+            sommelier=self.sommelier,
+            is_active=True,
+        )
+
+    def test_cart_item_addition_and_totals(self) -> None:
+        """Перевірка додавання пляшки до кошика та розрахунку загальної вартості"""
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
+        response = self.client.post(
+            reverse("cart-add", kwargs={"wine_id": self.wine.pk}),
+            {"quantity": 2},
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+
+        cart = Cart.objects.get(user=self.buyer)
+        self.assertEqual(cart.total_quantity, 2)
+        self.assertEqual(cart.total_price, Decimal("2400.00"))
+        self.assertTrue(cart.is_checkout_ready)
+
+    def test_cart_blocks_suspended_sommelier_wine(self) -> None:
+        """Реакція кошика на блокування сомельє: автоблокування оформлення (Ітерація 7.2)"""
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
+        # Додаємо вино у кошик
+        self.client.post(
+            reverse("cart-add", kwargs={"wine_id": self.wine.pk}),
+            {"quantity": 1},
+        )
+        cart = Cart.objects.get(user=self.buyer)
+        self.assertTrue(cart.is_checkout_ready)
+
+        # Метр заморожує ліцензію сомельє (Soft Lock)
+        self.sommelier.profile.is_suspended = True
+        self.sommelier.profile.suspension_reason = "Аудит якості вінтажу"
+        self.sommelier.profile.save()
+
+        # Перевірка: кошик реагує на блокування
+        self.assertTrue(cart.has_suspended_items)
+        self.assertFalse(cart.is_checkout_ready)
+        self.assertEqual(cart.total_price, Decimal("0.00"))
+
+        # Спроба оформлення замовлення із заблокованим товаром повертає у кошик
+        checkout_response = self.client.get(reverse("checkout"), follow=True)
+        self.assertRedirects(checkout_response, reverse("cart"))
+
+    def test_cart_update_and_remove(self) -> None:
+        """Перевірка оновлення кількості та видалення позиції"""
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
+        self.client.post(
+            reverse("cart-add", kwargs={"wine_id": self.wine.pk}),
+            {"quantity": 1},
+        )
+        cart = Cart.objects.get(user=self.buyer)
+        item = cart.items.first()
+        self.assertIsNotNone(item)
+
+        # Збільшення кількості до 4
+        self.client.post(
+            reverse("cart-update", kwargs={"item_id": item.pk}),
+            {"quantity": 4},
+        )
+        item.refresh_from_db()
+        self.assertEqual(item.quantity, 4)
+
+        # Видалення позиції
+        self.client.post(reverse("cart-remove", kwargs={"item_id": item.pk}))
+        self.assertEqual(cart.items.count(), 0)
+
+    def test_atomic_checkout_and_stock_deduction(self) -> None:
+        """Перевірка Checkout, атомарного списання F('stock') - qty та очищення кошика"""
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
+        self.client.post(
+            reverse("cart-add", kwargs={"wine_id": self.wine.pk}),
+            {"quantity": 3},
+        )
+
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(
+                reverse("checkout"),
+                {
+                    "buyer_name": "Олексій Покупець",
+                    "buyer_email": "oleksiy@vault.ua",
+                    "buyer_phone": "+38 (050) 999-88-77",
+                    "delivery_method": DeliveryMethod.NOVA_POSHTA_BRANCH,
+                    "city": "Київ",
+                    "destination": "Відділення №15 (вул. Велика Васильківська)",
+                    "notes": "Обережно, крихке!",
+                },
+                follow=True,
+            )
+
+        self.assertEqual(response.status_code, 200)
+
+        # Перевірка створеного замовлення
+        order = Order.objects.get(buyer_email="oleksiy@vault.ua")
+        self.assertEqual(order.user, self.buyer)
+        self.assertEqual(order.status, OrderStatus.PENDING)
+        self.assertEqual(order.total_price, Decimal("3600.00"))
+        self.assertEqual(order.items.count(), 1)
+
+        item = order.items.first()
+        self.assertIsNotNone(item)
+        self.assertEqual(item.wine_title, "Château Reserve 2020")
+        self.assertEqual(item.quantity, 3)
+
+        # Перевірка атомарного списання залишку: 10 - 3 = 7
+        self.wine.refresh_from_db()
+        self.assertEqual(self.wine.stock, 7)
+
+        # Кошик повинен бути порожнім
+        cart = Cart.objects.get(user=self.buyer)
+        self.assertEqual(cart.items.count(), 0)
+
+        # Перевірка відправки листа покупцю
+        self.assertEqual(len(mail.outbox), 1)
+        sent = mail.outbox[0]
+        self.assertIn("oleksiy@vault.ua", sent.to)
+        self.assertIn(f"#{order.pk}", sent.subject)
+
+    def test_order_detail_and_tracking(self) -> None:
+        """Перевірка сторінки відстеження та списку замовлень (Ітерація 7.5)"""
+        order = Order.objects.create(
+            user=self.buyer,
+            buyer_name="Олексій",
+            buyer_email="oleksiy@vault.ua",
+            buyer_phone="+380501234567",
+            delivery_method=DeliveryMethod.NOVA_POSHTA_LOCKER,
+            city="Львів",
+            destination="Поштомат №2345",
+            tracking_number="20450987654321",
+            status=OrderStatus.SHIPPED,
+            total_price=Decimal("1200.00"),
+        )
+
+        response = self.client.get(order.get_absolute_url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "20450987654321")
+        self.assertContains(response, "Передано в доставку")
+
+        # Перевірка сторінки списку замовлень покупця
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
+        list_response = self.client.get(reverse("order-list"))
+        self.assertEqual(list_response.status_code, 200)
+        self.assertContains(list_response, f"Замовлення #{order.pk}")

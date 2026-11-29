@@ -75,7 +75,24 @@
           <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--delete">Списати з льоху</a>
           <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">До мого льоху</a>
         {% else %}
-          <a href="#ask-sommelier" class="vault-btn vault-btn--primary">Запитати автора-сомельє</a>
+          {% if wine.sommelier.profile.is_suspended %}
+            <div class="vault-alert vault-alert--warning" style="margin-bottom: 12px; width: 100%;">
+              ⚠️ Продажі цього винного дому тимчасово заморожено Метром. Замовлення недоступне.
+            </div>
+            <a href="#ask-sommelier" class="vault-btn vault-btn--secondary">Запитати автора-сомельє</a>
+          {% elif wine.stock > 0 %}
+            <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" class="wine-detail__cart-form" style="display: flex; gap: 10px; align-items: center; width: 100%; margin-bottom: 12px;">
+              {% csrf_token %}
+              <input type="number" name="quantity" value="1" min="1" max="{{ wine.stock }}" class="vault-form__input vault-form__input--qty" style="max-width: 80px;">
+              <button type="submit" class="vault-btn vault-btn--primary">
+                🛒 Додати до кошика
+              </button>
+              <a href="#ask-sommelier" class="vault-btn vault-btn--secondary">Консультація</a>
+            </form>
+          {% else %}
+            <span class="vault-badge-out-of-stock" style="margin-bottom: 12px;">Пляшки розпродано</span>
+            <a href="#ask-sommelier" class="vault-btn vault-btn--secondary">Запитати автора-сомельє</a>
+          {% endif %}
           <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">Назад до вітрини</a>
         {% endif %}
       </div>

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Мої замовлення — WINE VAULT{% endblock %}
+
+{% block content %}
+<div class="order-list-container">
+  <header class="order-list-header">
+    <span class="vault-badge">Історія покупок</span>
+    <h1 class="order-list-header__title">Мої замовлення</h1>
+    <p class="order-list-header__subtitle">
+      Усі оформлені вами авторські вінтажі, поточний статус збирання та номери ТТН для відстеження доставки.
+    </p>
+  </header>
+
+  {% if orders %}
+    <div class="orders-grid">
+      {% for order in orders %}
+        <div class="vault-card order-summary-card">
+          <div class="order-summary-card__header">
+            <div class="order-summary-card__id-box">
+              <span class="order-summary-card__num">Замовлення #{{ order.id }}</span>
+              <span class="order-summary-card__date">{{ order.created_at|date:"d/m/Y H:i" }}</span>
+            </div>
+            <span class="order-status-badge order-status-badge--{{ order.status }}">
+              {{ order.get_status_display }}
+            </span>
+          </div>
+
+          <div class="order-summary-card__items-preview">
+            {% for item in order.items.all %}
+              <div class="order-preview-row">
+                <span>{{ item.wine_title }} ({{ item.quantity }} шт.)</span>
+                <span>{{ item.subtotal }} грн</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          <div class="order-summary-card__footer">
+            <div class="order-summary-card__total">
+              <span class="order-summary-card__total-label">Всього:</span>
+              <span class="order-summary-card__total-val">{{ order.total_price }} грн</span>
+            </div>
+
+            {% if order.tracking_number %}
+              <div class="order-summary-card__ttn">
+                ТТН: <strong>{{ order.tracking_number }}</strong>
+              </div>
+            {% endif %}
+
+            <div class="order-summary-card__actions">
+              <a href="{{ order.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--primary">
+                Відстежити замовлення →
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if is_paginated %}
+      <div class="vault-pagination" style="margin-top: 32px; display: flex; justify-content: center; gap: 8px;">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}" class="vault-btn vault-btn--sm vault-btn--secondary">← Попередня</a>
+        {% endif %}
+        <span class="vault-pagination__current" style="padding: 6px 12px; color: #f59e0b; font-weight: 600;">
+          Сторінка {{ page_obj.number }} з {{ page_obj.paginator.num_pages }}
+        </span>
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="vault-btn vault-btn--sm vault-btn--secondary">Наступна →</a>
+        {% endif %}
+      </div>
+    {% endif %}
+
+  {% else %}
+    <div class="cart-empty">
+      <div class="cart-empty__icon">📦</div>
+      <h2 class="cart-empty__title">У вас ще немає замовлень</h2>
+      <p class="cart-empty__text">
+        Ви ще не замовляли авторські вина у нашому клубі. Оберіть ексклюзивні вінтажі на вітрині та оформіть перше замовлення!
+      </p>
+      <a href="{% url 'index' %}" class="vault-btn vault-btn--primary">
+        Перейти до вітрини
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

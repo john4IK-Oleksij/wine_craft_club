@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Замовлення #{{ order.id }} — Онлайн-трекінг — WINE VAULT{% endblock %}
+
+{% block content %}
+<div class="order-detail-container">
+  <header class="order-detail-header">
+    <div class="order-detail-header__top">
+      <span class="vault-badge">Деталі замовлення</span>
+      <span class="order-detail-header__date">Оформлено: {{ order.created_at|date:"d/m/Y H:i" }}</span>
+    </div>
+
+    <h1 class="order-detail-header__title">Замовлення #{{ order.id }}</h1>
+    <p class="order-detail-header__public-id">
+      Код відстеження: <code>{{ order.public_id }}</code>
+    </p>
+  </header>
+
+  <!-- Стрічка прогресу замовлення (Live Status Tracker) -->
+  <section class="order-tracker-card vault-card vault-card--fullwidth">
+    <h2 class="order-tracker-card__title">Статус виконання замовлення</h2>
+
+    <div class="order-tracker-stepper">
+      <div class="tracker-step {% if order.status == 'pending' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}tracker-step--active{% endif %}">
+        <div class="tracker-step__circle">1</div>
+        <span class="tracker-step__label">Нове</span>
+      </div>
+
+      <div class="tracker-step__line {% if order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}tracker-step__line--active{% endif %}"></div>
+
+      <div class="tracker-step {% if order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}tracker-step--active{% endif %}">
+        <div class="tracker-step__circle">2</div>
+        <span class="tracker-step__label">Збирається</span>
+      </div>
+
+      <div class="tracker-step__line {% if order.status == 'shipped' or order.status == 'delivered' %}tracker-step__line--active{% endif %}"></div>
+
+      <div class="tracker-step {% if order.status == 'shipped' or order.status == 'delivered' %}tracker-step--active{% endif %}">
+        <div class="tracker-step__circle">3</div>
+        <span class="tracker-step__label">Відправлено</span>
+      </div>
+
+      <div class="tracker-step__line {% if order.status == 'delivered' %}tracker-step__line--active{% endif %}"></div>
+
+      <div class="tracker-step {% if order.status == 'delivered' %}tracker-step--active{% endif %}">
+        <div class="tracker-step__circle">4</div>
+        <span class="tracker-step__label">Доставлено</span>
+      </div>
+    </div>
+
+    <div class="order-current-status-box">
+      <span class="order-status-badge order-status-badge--{{ order.status }}">
+        Поточний стан: {{ order.get_status_display }}
+      </span>
+
+      {% if order.tracking_number %}
+        <div class="order-ttn-badge">
+          🚚 <strong>Номер ТТН експрес-доставки:</strong> 
+          <span class="order-ttn-number">{{ order.tracking_number }}</span>
+        </div>
+      {% else %}
+        <p class="order-ttn-pending">
+          ℹ️ Номер накладної ТТН з'явиться тут одразу після передачі пакунку перевізнику.
+        </p>
+      {% endif %}
+    </div>
+  </section>
+
+  <div class="order-detail-grid">
+    <!-- Список замовлених пляшок -->
+    <div class="order-items-box vault-card">
+      <h2 class="vault-card__title">Замовлені вінтажі</h2>
+
+      <div class="order-items-table-wrap">
+        <table class="order-items-table">
+          <thead>
+            <tr>
+              <th>Вино / Шато</th>
+              <th>Ціна</th>
+              <th>К-сть</th>
+              <th style="text-align: right;">Сума</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in order_items %}
+              <tr>
+                <td>
+                  <strong>{{ item.wine_title }}</strong>
+                  <span class="order-item-winery">{{ item.winery_name }}</span>
+                </td>
+                <td>{{ item.unit_price }} грн</td>
+                <td>{{ item.quantity }} шт.</td>
+                <td style="text-align: right; font-weight: 700; color: #f59e0b;">{{ item.subtotal }} грн</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="3" style="font-weight: 700; text-align: right;">Загальна вартість:</td>
+              <td style="text-align: right; font-weight: 700; color: #f59e0b; font-size: 18px;">
+                {{ order.total_price }} грн
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <!-- Інформація про доставку -->
+    <div class="order-shipping-box vault-card">
+      <h2 class="vault-card__title">Інформація про доставку</h2>
+
+      <div class="order-info-list">
+        <div class="order-info-row">
+          <span class="order-info-label">Отримувач:</span>
+          <span class="order-info-value">{{ order.buyer_name }}</span>
+        </div>
+        <div class="order-info-row">
+          <span class="order-info-label">Телефон:</span>
+          <span class="order-info-value">{{ order.buyer_phone }}</span>
+        </div>
+        <div class="order-info-row">
+          <span class="order-info-label">Email:</span>
+          <span class="order-info-value">{{ order.buyer_email }}</span>
+        </div>
+        <div class="order-info-row">
+          <span class="order-info-label">Спосіб доставки:</span>
+          <span class="order-info-value">{{ order.get_delivery_method_display }}</span>
+        </div>
+        <div class="order-info-row">
+          <span class="order-info-label">Місто:</span>
+          <span class="order-info-value">{{ order.city }}</span>
+        </div>
+        <div class="order-info-row">
+          <span class="order-info-label">Пункт доставки:</span>
+          <span class="order-info-value">{{ order.destination }}</span>
+        </div>
+        {% if order.notes %}
+          <div class="order-info-row">
+            <span class="order-info-label">Примітки:</span>
+            <span class="order-info-value" style="font-style: italic;">{{ order.notes }}</span>
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="order-actions-bottom" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">
+          ← На вітрину
+        </a>
+        {% if user.is_authenticated and not user.profile.is_sommelier %}
+          <a href="{% url 'order-list' %}" class="vault-btn vault-btn--primary">
+            Мої замовлення
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

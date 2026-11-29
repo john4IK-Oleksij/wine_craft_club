@@ -170,9 +170,22 @@
             </div>
 
             <div class="wine-card__actions">
-              <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--sm--edit">
+              <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--secondary">
                 Паспорт вина
               </a>
+              {% if not wine.sommelier.profile.is_suspended and wine.stock > 0 %}
+                <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" style="margin: 0;">
+                  {% csrf_token %}
+                  <input type="hidden" name="quantity" value="1">
+                  <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary" title="Швидко додати 1 пляшку до кошика">
+                    🛒 До кошика
+                  </button>
+                </form>
+              {% elif wine.sommelier.profile.is_suspended %}
+                <span class="vault-badge-suspended" style="font-size: 11px;">Заморожено</span>
+              {% else %}
+                <span class="vault-badge-out-of-stock" style="font-size: 11px;">Розпродано</span>
+              {% endif %}
             </div>
           </div>
         </article>
