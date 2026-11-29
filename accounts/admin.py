@@ -33,10 +33,29 @@ class SommelierProfileAdmin(admin.ModelAdmin):
         "tokens_valid_from",
         "created_at",
     ]
+    list_editable = ["role", "is_suspended"]
     list_filter = ["role", "is_suspended", "created_at"]
     search_fields = ["user__username", "user__email", "winery_name"]
     readonly_fields = ["created_at", "updated_at"]
-    actions = ["make_chief_sommelier", "suspend_sommelier", "reinstate_sommelier"]
+    actions = [
+        "make_sommelier",
+        "make_chief_sommelier",
+        "suspend_sommelier",
+        "reinstate_sommelier",
+    ]
+
+    @admin.action(description="🍇 Надати обраним користувачам статус Сомельє / Винороба")
+    def make_sommelier(
+        self,
+        request: HttpRequest,
+        queryset: QuerySet[SommelierProfile],
+    ) -> None:
+        updated_count = queryset.update(role=Role.SOMMELIER)
+        self.message_user(
+            request,
+            f"Успішно надано статус Сомельє для {updated_count} користувачів!",
+            messages.SUCCESS,
+        )
 
     @admin.action(description="👑 Призначити обраного сомельє Головним сомельє (Метром)")
     def make_chief_sommelier(
