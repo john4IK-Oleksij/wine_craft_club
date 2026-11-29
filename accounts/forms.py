@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
-from .models import Role
+from .models import ChiefInquiry, Role
 
 User = get_user_model()
 
@@ -102,3 +102,57 @@ class VaultAuthenticationForm(AuthenticationForm):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.widget.attrs.update({"class": "vault-form-input"})
+
+
+class ChiefInquiryForm(forms.ModelForm):
+    """Форма подання апеляції або запиту сомельє до Метра (Ітерація 5)"""
+
+    class Meta:
+        model = ChiefInquiry
+        fields = ("subject", "message")
+        widgets = {
+            "subject": forms.TextInput(
+                attrs={
+                    "class": "vault-form__input",
+                    "placeholder": (
+                        "Тема апеляції (наприклад: Щодо призупинення ліцензії "
+                        "після дегустації)"
+                    ),
+                }
+            ),
+            "message": forms.Textarea(
+                attrs={
+                    "class": "vault-form__textarea",
+                    "rows": 6,
+                    "placeholder": (
+                        "Детально опишіть обставини, технологію вінтажу або аргументи "
+                        "для зняття обмежень Головним Сомельє..."
+                    ),
+                }
+            ),
+        }
+
+
+class MaitreResolutionForm(forms.Form):
+    """Форма резолюції Головного Сомельє щодо апеляції"""
+
+    resolution = forms.ChoiceField(
+        choices=(
+            ("resolve", "Задовольнити апеляцію та зняти блокування"),
+            ("reject", "Відхилити апеляцію (залишити ліцензію замороженою)"),
+        ),
+        widget=forms.Select(attrs={"class": "vault-form__select"}),
+        label="Рішення Метра",
+    )
+    maitre_response = forms.CharField(
+        widget=forms.Textarea(
+            attrs={
+                "class": "vault-form__textarea",
+                "rows": 4,
+                "placeholder": "Офіційний висновок або коментар Головного Сомельє...",
+            }
+        ),
+        label="Коментар / Відповідь",
+        required=True,
+    )
+

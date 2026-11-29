@@ -293,3 +293,65 @@ class WineStory(models.Model):
             except ValueError:
                 pass
         return static("img/default_wine.png")
+
+
+class WineQuestion(models.Model):
+    """
+    Запитання покупця або гостя до автора-сомельє щодо пляшки вина (Ітерація 5):
+    Форма «Покупець ➔ Сомельє» для дегустаційних консультацій.
+    """
+
+    wine = models.ForeignKey(
+        Wine,
+        on_delete=models.CASCADE,
+        related_name="questions",
+        verbose_name="Пляшка вина",
+    )
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="wine_questions_sent",
+        verbose_name="Покупець (якщо зареєстрований)",
+    )
+    sender_name = models.CharField(
+        max_length=120,
+        verbose_name="Ім'я поціновувача",
+        help_text="Як до вас звертатися сомельє",
+    )
+    sender_email = models.EmailField(
+        verbose_name="Контактний Email",
+        help_text="На цю пошту надійде відповідь сомельє",
+    )
+    question = models.TextField(
+        verbose_name="Ваше запитання до майстра",
+        help_text="Особливості вінтажу, правила декантації, температура подачі або пейринг",
+    )
+    answer = models.TextField(
+        blank=True,
+        verbose_name="Відповідь сомельє",
+    )
+    is_answered = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name="Відповідь надано",
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Дата запитання",
+    )
+    answered_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Дата відповіді",
+    )
+
+    class Meta:
+        verbose_name = "Запитання до сомельє"
+        verbose_name_plural = "Запитання покупців до сомельє"
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"Запитання до «{self.wine.title}» від {self.sender_name}"
+

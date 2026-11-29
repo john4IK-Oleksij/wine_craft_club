@@ -1,21 +1,26 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, cast
 
 from django.contrib import messages
-from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.models import User
 from django.core.paginator import Paginator
 from django.db.models import QuerySet
 from django.forms import BaseModelForm
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import generic
 
-from .forms import WineForm, WineStoryForm
-from .mixins import ChiefSommelierRequiredMixin, OwnedWineMixin
-from .models import Wine, WineStory
+from .forms import WineAnswerForm, WineForm, WineQuestionForm, WineStoryForm
+from .mixins import (
+    ActiveSommelierRequiredMixin,
+    ChiefSommelierRequiredMixin,
+    OwnedWineMixin,
+)
+from .models import Wine, WineQuestion, WineStory
 
 
 class MarketplaceIndexView(generic.ListView):
@@ -59,9 +64,29 @@ class WineDetailView(generic.DetailView):
     slug_url_kwarg = "slug"
     query_pk_and_slug = True
 
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        wine = cast(Wine, self.object)
 
-class WineCreateView(OwnedWineMixin, generic.CreateView):
-    """Додавання нової пляшки до своєї колекції"""
+        # Питання та відповіді щодо пляшки (Ітерація 5.3)
+        context["answered_questions"] = (
+            wine.questions.filter(is_answered=True).order_by("-created_at")
+        )
+        context["question_form"] = WineQuestionForm()
+
+        # Якщо автор вина переглядає свою пляшку — передаємо невідповідні запитання
+        user = self.request.user
+        if user.is_authenticated and wine.sommelier == user:
+            context["pending_questions"] = (
+                wine.questions.filter(is_answered=False).order_by("-created_at")
+            )
+            context["answer_form"] = WineAnswerForm()
+
+        return context
+
+
+class WineCreateView(ActiveSommelierRequiredMixin, generic.CreateView):
+    """Додавання нової пляшки до своєї колекції (заблоковано при Soft Lock)"""
 
     model = Wine
     form_class = WineForm
@@ -73,20 +98,77 @@ class WineCreateView(OwnedWineMixin, generic.CreateView):
         return super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
 
 
-class WineUpdateView(OwnedWineMixin, generic.UpdateView):
-    """Редагування пляшки у власному льоху"""
+class WineUpdateView(ActiveSommelierRequiredMixin, generic.UpdateView):
+    """Редагування пляшки у власному льоху (заблоковано при Soft Lock)"""
 
     model = Wine
     form_class = WineForm
     template_name = "wines/wine_form.html"
 
 
-class WineDeleteView(OwnedWineMixin, generic.DeleteView):
-    """Списання вина з власного льоху"""
+class WineDeleteView(ActiveSommelierRequiredMixin, generic.DeleteView):
+    """Списання вина з власного льоху (заблоковано при Soft Lock)"""
 
     model = Wine
     template_name = "wines/wine_confirm_delete.html"
     success_url = reverse_lazy("wine-list")
+
+
+# ==============================================================================
+# ІТЕРАЦІЯ 5.3: ЗАПИТАННЯ ПОКУПЦЯ ДО СОМЕЛЬЄ («Покупець ➔ Сомельє»)
+# ==============================================================================
+
+
+class WineQuestionCreateView(generic.View):
+    """Покупець надсилає запитання щодо вінтажу або дегустації (Ітерація 5.3)"""
+
+    def post(self, request: HttpRequest, slug: str) -> HttpResponse:
+        wine = get_object_or_404(Wine, slug=slug)
+        form = WineQuestionForm(request.POST)
+
+        if form.is_valid():
+            question = form.save(commit=False)
+            question.wine = wine
+            if request.user.is_authenticated:
+                question.sender = cast(User, request.user)
+            question.save()
+
+            messages.success(
+                request,
+                f"Ваше запитання щодо «{wine.title}» успішно надіслано сомельє "
+                f"{wine.sommelier.username}! Відповідь надійде на вказаний email.",
+            )
+        else:
+            messages.error(
+                request,
+                "Будь ласка, перевірте правильність заповнення форми запитання.",
+            )
+
+        return redirect(wine.get_absolute_url())
+
+
+class WineQuestionAnswerView(LoginRequiredMixin, generic.View):
+    """Сомельє відповідає на запитання покупця щодо своєї пляшки"""
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        question = get_object_or_404(
+            WineQuestion,
+            pk=pk,
+            wine__sommelier=request.user,
+        )
+        form = WineAnswerForm(request.POST, instance=question)
+
+        if form.is_valid():
+            ans = form.save(commit=False)
+            ans.is_answered = True
+            ans.answered_at = datetime.now(timezone.utc)
+            ans.save()
+            messages.success(request, "Вашу відповідь успішно збережено та опубліковано!")
+        else:
+            messages.error(request, "Не вдалося зберегти відповідь. Перевірте текст.")
+
+        return redirect(question.wine.get_absolute_url())
+
 
 
 class CellarOverviewView(PermissionRequiredMixin, generic.ListView):

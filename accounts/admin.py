@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.db.models import QuerySet
 from django.http import HttpRequest
 
-from .models import Role, SommelierProfile
+from .models import ChiefInquiry, InquiryStatus, Role, SommelierProfile
 
 
 class SommelierProfileInline(admin.StackedInline):
@@ -93,3 +93,66 @@ admin.site.unregister(User)
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     inlines = [SommelierProfileInline]
+
+
+@admin.register(ChiefInquiry)
+class ChiefInquiryAdmin(admin.ModelAdmin):
+    """Панель розгляду апеляцій сомельє Головним Сомельє та Адміном (Ітерація 5)"""
+
+    list_display = (
+        "id",
+        "sommelier",
+        "subject",
+        "status",
+        "created_at",
+        "resolved_at",
+    )
+    list_filter = ("status", "created_at")
+    search_fields = ("sommelier__username", "subject", "message", "maitre_response")
+    readonly_fields = ("created_at", "resolved_at")
+    list_per_page = 25
+    actions = ["resolve_inquiry", "reject_inquiry"]
+
+    @admin.action(description="✅ Задовольнити апеляцію та розблокувати сомельє")
+    def resolve_inquiry(
+        self,
+        request: HttpRequest,
+        queryset: QuerySet[ChiefInquiry],
+    ) -> None:
+        now_utc = datetime.now(timezone.utc)
+        for inquiry in queryset:
+            inquiry.status = InquiryStatus.RESOLVED
+            inquiry.resolved_at = now_utc
+            if not inquiry.maitre_response:
+                inquiry.maitre_response = "Апеляцію розглянуто та задоволено. Обмеження знято."
+            inquiry.save()
+            # Автоматично знімаємо блокування з сомельє
+            profile = getattr(inquiry.sommelier, "profile", None)
+            if profile and profile.is_suspended:
+                profile.is_suspended = False
+                profile.suspension_reason = ""
+                profile.save()
+        self.message_user(
+            request,
+            f"Оброблено {queryset.count()} апеляцій: сомельє розблоковано!",
+            messages.SUCCESS,
+        )
+
+    @admin.action(description="❌ Відхилити апеляцію")
+    def reject_inquiry(
+        self,
+        request: HttpRequest,
+        queryset: QuerySet[ChiefInquiry],
+    ) -> None:
+        now_utc = datetime.now(timezone.utc)
+        queryset.update(
+            status=InquiryStatus.REJECTED,
+            resolved_at=now_utc,
+            maitre_response="Апеляцію відхилено після повторного органолептичного аналізу партії.",
+        )
+        self.message_user(
+            request,
+            f"Відхилено {queryset.count()} апеляцій.",
+            messages.WARNING,
+        )
+

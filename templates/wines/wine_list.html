@@ -4,6 +4,30 @@
 {% block title %}Мій Винний Льох - WINE VAULT{% endblock %}
 
 {% block content %}
+<!-- Банер блокування ліцензії (Soft Lock UX — Ітерація 5.1) -->
+{% if user.profile.is_suspended %}
+  <section class="vault-suspended-banner">
+    <div class="vault-suspended-banner__header">
+      <span class="vault-suspended-banner__icon">🛑</span>
+      <div class="vault-suspended-banner__content">
+        <h2 class="vault-suspended-banner__title">Дію ліцензії сомельє тимчасово призупинено</h2>
+        <p class="vault-suspended-banner__text">
+          {% if user.profile.suspension_reason %}
+            <strong>Причина призупинення:</strong> {{ user.profile.suspension_reason }}
+          {% else %}
+            Ваш льох заморожено модерацією клубу. Додавання та редагування пляшок тимчасово обмежено.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+    <div class="vault-suspended-banner__actions">
+      <a href="{% url 'inquiry-create' %}" class="vault-btn vault-btn--primary">
+        Подати апеляцію до Метра &rarr;
+      </a>
+    </div>
+  </section>
+{% endif %}
+
 <div class="vault-toolbar">
   <div class="vault-toolbar__header">
     <h1 class="vault-toolbar__title">Особистий Винний Льох</h1>
@@ -11,15 +35,21 @@
       Колекція авторських вин сомельє {{ user.username }}
     </p>
   </div>
-  <a href="{% url 'wine-create' %}" class="vault-btn vault-btn--primary vault-btn--primary--cta">
-    + Додати новий врожай
-  </a>
+  {% if user.profile.is_suspended %}
+    <span class="vault-btn vault-btn--disabled" title="Дію ліцензії призупинено">
+      + Додати новий врожай (Заблоковано)
+    </span>
+  {% else %}
+    <a href="{% url 'wine-create' %}" class="vault-btn vault-btn--primary vault-btn--primary--cta">
+      + Додати новий врожай
+    </a>
+  {% endif %}
 </div>
 
 {% if object_list %}
   <div class="vault-grid">
     {% for wine in object_list %}
-      <article class="wine-card">
+      <article class="wine-card {% if user.profile.is_suspended %}wine-card--suspended{% endif %}">
         <div class="wine-card__main">
           <div class="wine-card__image-box">
             <img src="{{ wine.get_image_url }}" alt="{{ wine.title }}" class="wine-card__img" loading="lazy">
@@ -67,12 +97,16 @@
             <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--sm--edit">
               Паспорт вина
             </a>
-            <a href="{% url 'wine-update' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--edit">
-              Редагувати
-            </a>
-            <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--delete">
-              Списати
-            </a>
+            {% if user.profile.is_suspended %}
+              <span class="vault-btn vault-btn--sm vault-btn--disabled">Заморожено</span>
+            {% else %}
+              <a href="{% url 'wine-update' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--edit">
+                Редагувати
+              </a>
+              <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--delete">
+                Списати
+              </a>
+            {% endif %}
           </div>
         </div>
       </article>

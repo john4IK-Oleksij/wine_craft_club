@@ -2,7 +2,7 @@ from typing import Any
 
 from django import forms
 
-from .models import Wine, WineStory
+from .models import Wine, WineQuestion, WineStory
 
 
 class WineForm(forms.ModelForm):
@@ -129,5 +129,55 @@ class WineStoryForm(forms.ModelForm):
             Wine.objects.filter(is_active=True).select_related("sommelier")
         )
         self.fields["featured_wine"].empty_label = "— Без рекомендованої пляшки —"
+
+
+class WineQuestionForm(forms.ModelForm):
+    """Форма запитання покупця до автора-сомельє (Ітерація 5)"""
+
+    class Meta:
+        model = WineQuestion
+        fields = ("sender_name", "sender_email", "question")
+        widgets = {
+            "sender_name": forms.TextInput(
+                attrs={
+                    "class": "vault-form__input",
+                    "placeholder": "Ваше ім'я або дегустаційний псевдонім",
+                }
+            ),
+            "sender_email": forms.EmailInput(
+                attrs={
+                    "class": "vault-form__input",
+                    "placeholder": "your.email@example.com",
+                }
+            ),
+            "question": forms.Textarea(
+                attrs={
+                    "class": "vault-form__textarea",
+                    "rows": 4,
+                    "placeholder": (
+                        "Запитайте автора про особливості вінтажу, правила декантації, "
+                        "температуру подачі чи гастрономічний пейринг..."
+                    ),
+                }
+            ),
+        }
+
+
+class WineAnswerForm(forms.ModelForm):
+    """Форма відповіді автора-сомельє на запитання покупця"""
+
+    class Meta:
+        model = WineQuestion
+        fields = ("answer",)
+        widgets = {
+            "answer": forms.Textarea(
+                attrs={
+                    "class": "vault-form__textarea",
+                    "rows": 4,
+                    "placeholder": "Ваша вичерпна професійна відповідь поціновувачу...",
+                }
+            ),
+        }
+
 
 

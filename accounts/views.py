@@ -1,15 +1,23 @@
+from __future__ import annotations
+
 import uuid
+from datetime import datetime, timezone
+from typing import Any, cast
 
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.models import User
+from django.db.models import QuerySet
+from django.forms import BaseModelForm
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, TemplateView
+from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
-from .forms import VaultUserCreationForm
+from .forms import ChiefInquiryForm, MaitreResolutionForm, VaultUserCreationForm
+from .models import ChiefInquiry, InquiryStatus, SommelierProfile
 
 
 class SignUpView(CreateView):
@@ -35,10 +43,190 @@ class ProfileView(LoginRequiredMixin, TemplateView):
 
     def get_context_data(self, **kwargs: object) -> dict[str, object]:
         context = super().get_context_data(**kwargs)
-        user = self.request.user
+        user = cast(User, self.request.user)
         profile = getattr(user, "profile", None)
         context["profile"] = profile
+
+        # Для сомельє: додаємо історію апеляцій та вхідні запитання покупців
+        if profile and profile.is_sommelier:
+            context["inquiries"] = (
+                ChiefInquiry.objects.filter(sommelier=user).order_by("-created_at")[:5]
+            )
+            # Вхідні запитання щодо пляшок сомельє
+            from wines.models import WineQuestion
+            context["incoming_questions"] = (
+                WineQuestion.objects.filter(wine__sommelier=user)
+                .select_related("wine")
+                .order_by("-created_at")[:5]
+            )
+
+        # Для Головного Сомельє та Адміна: статистика черги апеляцій
+        is_super = bool(getattr(user, "is_superuser", False))
+        if is_super or (profile and profile.is_chief_sommelier):
+            context["pending_inquiries_count"] = ChiefInquiry.objects.filter(
+                status=InquiryStatus.PENDING
+            ).count()
+            context["suspended_sommeliers_count"] = SommelierProfile.objects.filter(
+                is_suspended=True
+            ).count()
+
         return context
+
+
+# ==============================================================================
+# ІТЕРАЦІЯ 5: АПЕЛЯЦІЇ ДО МЕТРА (ChiefInquiry) ТА МОДЕРАЦІЯ СОМЕЛЬЄ
+# ==============================================================================
+
+
+class ChiefInquiryCreateView(LoginRequiredMixin, CreateView):
+    """Подання апеляції сомельє до Головного Сомельє (Метра)"""
+
+    model = ChiefInquiry
+    form_class = ChiefInquiryForm
+    template_name = "accounts/inquiry_form.html"
+    success_url = reverse_lazy("profile")
+
+    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        profile = getattr(request.user, "profile", None)
+        if not profile or not profile.is_sommelier:
+            messages.error(request, "Апеляції до Метра можуть подавати виключно сомельє.")
+            return redirect("profile")
+        return super().dispatch(request, *args, **kwargs)
+
+    def form_valid(self, form: BaseModelForm[ChiefInquiry]) -> HttpResponse:
+        form.instance.sommelier = cast(User, self.request.user)
+        messages.success(
+            self.request,
+            "Вашу апеляцію передано на особистий розгляд Головного Сомельє. "
+            "Очікуйте резолюцію в особистому кабінеті.",
+        )
+        return super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
+
+
+class ChiefInquiryDetailView(LoginRequiredMixin, DetailView):
+    """Перегляд деталей та резолюції апеляції"""
+
+    model = ChiefInquiry
+    template_name = "accounts/inquiry_detail.html"
+    context_object_name = "inquiry"
+
+    def get_queryset(self) -> QuerySet[ChiefInquiry]:
+        user = self.request.user
+        profile = getattr(user, "profile", None)
+        is_super = bool(getattr(user, "is_superuser", False))
+        # Метр або Адмін бачить усі апеляції, сомельє — лише власні
+        if is_super or (profile and profile.is_chief_sommelier):
+            return ChiefInquiry.objects.all().select_related("sommelier")
+        return ChiefInquiry.objects.filter(sommelier=user)
+
+
+class MaitreModerationDashboardView(LoginRequiredMixin, ListView):
+    """Кабінет модератора для Головного Сомельє (Ітерація 5.4)"""
+
+    model = ChiefInquiry
+    template_name = "accounts/maitre_dashboard.html"
+    context_object_name = "inquiries"
+    paginate_by = 10
+
+    def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+        profile = getattr(request.user, "profile", None)
+        is_super = bool(getattr(request.user, "is_superuser", False))
+        if not is_super and not (profile and profile.is_chief_sommelier):
+            messages.error(request, "Кабінет модератора доступний виключно для Головного Сомельє.")
+            return redirect("profile")
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_queryset(self) -> QuerySet[ChiefInquiry]:
+        qs = ChiefInquiry.objects.select_related("sommelier").order_by("-created_at")
+        status_filter = self.request.GET.get("status")
+        if status_filter and status_filter in InquiryStatus.values:
+            qs = qs.filter(status=status_filter)
+        return qs
+
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["suspended_sommeliers"] = SommelierProfile.objects.filter(
+            is_suspended=True
+        ).select_related("user")
+        context["status_choices"] = InquiryStatus.choices
+        context["current_status"] = self.request.GET.get("status", "")
+        context["resolution_form"] = MaitreResolutionForm()
+        return context
+
+
+class MaitreInquiryResolutionView(LoginRequiredMixin, View):
+    """Розгляд апеляції Метром: резолюція та розблокування в 1 клік"""
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        user = request.user
+        profile = getattr(user, "profile", None)
+        is_super = bool(getattr(user, "is_superuser", False))
+        if not is_super and not (profile and profile.is_chief_sommelier):
+            messages.error(request, "Дія доступна виключно для Головного Сомельє.")
+            return redirect("profile")
+
+        inquiry = get_object_or_404(ChiefInquiry, pk=pk)
+        form = MaitreResolutionForm(request.POST)
+
+        if form.is_valid():
+            resolution = form.cleaned_data["resolution"]
+            response_text = form.cleaned_data["maitre_response"]
+            now_utc = datetime.now(timezone.utc)
+
+            inquiry.maitre_response = response_text
+            inquiry.resolved_at = now_utc
+
+            somm_profile = getattr(inquiry.sommelier, "profile", None)
+
+            if resolution == "resolve":
+                inquiry.status = InquiryStatus.RESOLVED
+                if somm_profile and somm_profile.is_suspended:
+                    somm_profile.is_suspended = False
+                    somm_profile.suspension_reason = ""
+                    somm_profile.save()
+                messages.success(
+                    request,
+                    f"Апеляцію #{inquiry.pk} задоволено! "
+                    f"Ліцензію сомельє {inquiry.sommelier.username} відновлено.",
+                )
+            else:
+                inquiry.status = InquiryStatus.REJECTED
+                messages.warning(
+                    request,
+                    f"Апеляцію #{inquiry.pk} відхилено. Ліцензія залишається замороженою.",
+                )
+
+            inquiry.save()
+
+        return redirect("maitre-dashboard")
+
+
+class MaitreReinstateSommelierView(LoginRequiredMixin, View):
+    """Швидке відновлення ліцензії сомельє в один клік (Ітерація 5.4)"""
+
+    def post(self, request: HttpRequest, pk: int) -> HttpResponse:
+        user = request.user
+        profile = getattr(user, "profile", None)
+        is_super = bool(getattr(user, "is_superuser", False))
+        if not is_super and not (profile and profile.is_chief_sommelier):
+            messages.error(request, "Дія доступна виключно для Головного Сомельє.")
+            return redirect("profile")
+
+        somm_profile = get_object_or_404(SommelierProfile, pk=pk)
+        somm_profile.is_suspended = False
+        somm_profile.suspension_reason = ""
+        somm_profile.save()
+
+        messages.success(
+            request,
+            f"Ліцензію сомельє {somm_profile.user.username} успішно відновлено в один клік!",
+        )
+        return redirect("maitre-dashboard")
+
 
 
 class DeleteAccountView(LoginRequiredMixin, View):

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Апеляція до Головного Сомельє - WINE VAULT{% endblock %}
+
+{% block content %}
+<div class="vault-auth-container">
+  <div class="vault-card vault-card--wide">
+    <div class="inquiry-header">
+      <span class="inquiry-header__badge">Трибунал Метра</span>
+      <h1 class="vault-card__title">Апеляція до Головного Сомельє</h1>
+      <p class="vault-card__subtitle">
+        Якщо дію вашої ліцензії було призупинено або виникла суперечність щодо дегустаційної оцінки,
+        подайте офіційну апеляцію на ім'я Метра Wine Vault.
+      </p>
+    </div>
+
+    {% if user.profile.is_suspended %}
+      <div class="vault-alert vault-alert--warning">
+        <span class="vault-alert__icon">⚠</span>
+        <span class="vault-alert__text">
+          Поточний статус вашого профілю: <strong>Ліцензію призупинено</strong>.
+          {% if user.profile.suspension_reason %}
+            Причина: {{ user.profile.suspension_reason }}
+          {% endif %}
+        </span>
+      </div>
+    {% endif %}
+
+    <form method="post" class="vault-form" novalidate>
+      {% csrf_token %}
+
+      {% for field in form %}
+        <div class="vault-form__group">
+          <label for="{{ field.id_for_label }}" class="vault-form__label">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <span class="vault-form__helptext">{{ field.help_text }}</span>
+          {% endif %}
+          {% for error in field.errors %}
+            <span class="vault-form__error">{{ error }}</span>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      <div class="vault-form__actions">
+        <button type="submit" class="vault-btn vault-btn--primary">
+          Надіслати апеляцію до Метра
+        </button>
+        <a href="{% url 'profile' %}" class="vault-btn vault-btn--secondary">
+          Скасувати
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

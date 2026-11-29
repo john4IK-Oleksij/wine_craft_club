@@ -60,13 +60,69 @@
     </div>
 
     <div class="vault-profile__actions">
+      {% if profile.is_chief_sommelier %}
+        <a href="{% url 'maitre-dashboard' %}" class="vault-btn vault-btn--primary">
+          Кабінет Модератора Метра
+        </a>
+      {% endif %}
       {% if profile.is_sommelier %}
         <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">Перейти до свого льоху</a>
+        {% if profile.is_suspended %}
+          <a href="{% url 'inquiry-create' %}" class="vault-btn vault-btn--primary">
+            Подати апеляцію до Метра
+          </a>
+        {% endif %}
       {% else %}
         <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">Переглянути вітрину вин</a>
       {% endif %}
       <a href="{% url 'account-delete' %}" class="vault-btn vault-btn--danger">Видалити мій профіль</a>
     </div>
+
+    <!-- Список апеляцій сомельє до Метра (Ітерація 5.2) -->
+    {% if inquiries %}
+      <div class="vault-profile__section">
+        <h3 class="vault-profile__section-title">Історія апеляцій до Головного Сомельє</h3>
+        <div class="vault-profile__inquiries">
+          {% for inq in inquiries %}
+            <div class="vault-profile__inquiry-item">
+              <div class="vault-profile__inquiry-top">
+                <span class="inquiry-header__badge inquiry-header__badge--status-{{ inq.status }}">
+                  {{ inq.get_status_display }}
+                </span>
+                <span class="vault-profile__inquiry-date">{{ inq.created_at|date:"d/m/Y, H:i" }}</span>
+              </div>
+              <strong class="vault-profile__inquiry-subj">{{ inq.subject }}</strong>
+              <div class="vault-profile__inquiry-actions">
+                <a href="{% url 'inquiry-detail' pk=inq.pk %}" class="vault-btn vault-btn--sm vault-btn--secondary">
+                  Деталі та резолюція &rarr;
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Вхідні запитання покупців щодо пляшок сомельє (Ітерація 5.3) -->
+    {% if incoming_questions %}
+      <div class="vault-profile__section">
+        <h3 class="vault-profile__section-title">Вхідні запитання від поціновувачів</h3>
+        <div class="vault-profile__questions">
+          {% for q in incoming_questions %}
+            <div class="vault-profile__question-item">
+              <span class="vault-profile__q-wine">{{ q.wine.title }}</span>
+              <p class="vault-profile__q-text">«{{ q.question }}»</p>
+              <span class="vault-profile__q-sender">Від: {{ q.sender_name }} ({{ q.created_at|date:"d/m/Y" }})</span>
+              <div class="vault-profile__inquiry-actions">
+                <a href="{{ q.wine.get_absolute_url }}#ask-sommelier" class="vault-btn vault-btn--sm vault-btn--primary">
+                  {% if q.is_answered %}Переглянути відповідь{% else %}Відповісти на запитання &rarr;{% endif %}
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

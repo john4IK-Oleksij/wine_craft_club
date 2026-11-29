@@ -75,10 +75,107 @@
           <a href="{% url 'wine-delete' wine.pk %}" class="vault-btn vault-btn--sm vault-btn--sm--delete">Списати з льоху</a>
           <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">До мого льоху</a>
         {% else %}
+          <a href="#ask-sommelier" class="vault-btn vault-btn--primary">Запитати автора-сомельє</a>
           <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">Назад до вітрини</a>
         {% endif %}
       </div>
     </div>
   </div>
+
+  <!-- Блок запитань та відповідей (Ітерація 5.3: «Покупець ➔ Сомельє») -->
+  <section class="wine-qa" id="ask-sommelier">
+    <div class="wine-qa__container">
+      <!-- 1. Якщо автор-сомельє переглядає своє вино: список нових вхідних запитань для відповіді -->
+      {% if user.is_authenticated and user == wine.sommelier and pending_questions %}
+        <div class="vault-card wine-qa__owner-box">
+          <h3 class="wine-qa__title">Нові запитання від поціновувачів ({{ pending_questions.count }})</h3>
+          <p class="wine-qa__subtitle">Надайте вичерпну консультацію покупцю:</p>
+          
+          <div class="wine-qa__pending-list">
+            {% for pq in pending_questions %}
+              <div class="wine-qa__pending-item">
+                <div class="wine-qa__pending-header">
+                  <strong>{{ pq.sender_name }}</strong> ({{ pq.sender_email }}) &bull; {{ pq.created_at|date:"d.m.Y, H:i" }}
+                </div>
+                <p class="wine-qa__pending-q">«{{ pq.question }}»</p>
+                <form method="post" action="{% url 'wine-answer' pk=pq.pk %}" class="vault-form">
+                  {% csrf_token %}
+                  <div class="vault-form__group">
+                    <textarea name="answer" rows="3" class="vault-form__textarea" placeholder="Введіть вашу відповідь..." required></textarea>
+                  </div>
+                  <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary">
+                    Опублікувати відповідь
+                  </button>
+                </form>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <!-- 2. Форма відправки запитання покупцем -->
+      {% if not user.is_authenticated or user != wine.sommelier %}
+        <div class="vault-card wine-qa__ask-box">
+          <div class="wine-qa__ask-header">
+            <span class="wine-qa__ask-badge">Діалог з майстром</span>
+            <h3 class="wine-qa__title">Запитати автора-сомельє</h3>
+            <p class="wine-qa__subtitle">
+              Маєте сумніви щодо декантації, гастрономічного поєднання або потенціалу зберігання?
+              Поставте запитання безпосередньо автору цього вина ({{ wine.sommelier.username }}).
+            </p>
+          </div>
+
+          <form method="post" action="{% url 'wine-question' slug=wine.slug %}" class="vault-form" novalidate>
+            {% csrf_token %}
+            <div class="vault-form__row">
+              <div class="vault-form__group vault-form__group--half">
+                <label for="id_sender_name" class="vault-form__label">Ваше ім'я</label>
+                <input type="text" name="sender_name" id="id_sender_name" class="vault-form__input" placeholder="Олександр" value="{% if user.is_authenticated %}{{ user.get_full_name|default:user.username }}{% endif %}" required>
+              </div>
+              <div class="vault-form__group vault-form__group--half">
+                <label for="id_sender_email" class="vault-form__label">Контактний Email</label>
+                <input type="email" name="sender_email" id="id_sender_email" class="vault-form__input" placeholder="your@email.com" value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" required>
+              </div>
+            </div>
+
+            <div class="vault-form__group">
+              <label for="id_question" class="vault-form__label">Ваше запитання</label>
+              <textarea name="question" id="id_question" rows="4" class="vault-form__textarea" placeholder="Наприклад: Чи варто декантувати цей вінтаж 2015 року перед подачею, і за якої температури розкривається аромат?" required></textarea>
+            </div>
+
+            <div class="vault-form__actions">
+              <button type="submit" class="vault-btn vault-btn--primary">
+                Надіслати запитання сомельє &rarr;
+              </button>
+            </div>
+          </form>
+        </div>
+      {% endif %}
+
+      <!-- 3. Опубліковані запитання та відповіді -->
+      {% if answered_questions %}
+        <div class="wine-qa__history">
+          <h3 class="wine-qa__title">Консультації та відповіді сомельє ({{ answered_questions.count }})</h3>
+          <div class="wine-qa__list">
+            {% for qa in answered_questions %}
+              <div class="wine-qa__item">
+                <div class="wine-qa__q-box">
+                  <span class="wine-qa__badge wine-qa__badge--q">Питання від {{ qa.sender_name }}</span>
+                  <p class="wine-qa__text">{{ qa.question }}</p>
+                  <span class="wine-qa__time">{{ qa.created_at|date:"d.m.Y" }}</span>
+                </div>
+                <div class="wine-qa__a-box">
+                  <span class="wine-qa__badge wine-qa__badge--a">Відповідь майстра {{ wine.sommelier.username }}</span>
+                  <p class="wine-qa__text wine-qa__text--answer">{{ qa.answer }}</p>
+                  <span class="wine-qa__time">{{ qa.answered_at|date:"d.m.Y" }}</span>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    </div>
+  </section>
 </div>
 {% endblock %}
+

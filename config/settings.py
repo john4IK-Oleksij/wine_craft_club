@@ -138,6 +138,7 @@ LANGUAGE_CODE: str = "uk"
 TIME_ZONE: str = "Europe/Kyiv"
 USE_I18N: bool = True
 USE_TZ: bool = True
+FORMAT_MODULE_PATH: list[str] = ["config.formats"]
 
 
 # Static files (CSS, JavaScript, Images)

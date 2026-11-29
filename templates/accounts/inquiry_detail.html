@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}Апеляція #{{ inquiry.pk }}: {{ inquiry.subject }} - WINE VAULT{% endblock %}
+
+{% block content %}
+<div class="vault-auth-container">
+  <div class="vault-card vault-card--wide">
+    <div class="inquiry-header">
+      <span class="inquiry-header__badge inquiry-header__badge--status-{{ inquiry.status }}">
+        {{ inquiry.get_status_display }}
+      </span>
+      <h1 class="vault-card__title">Апеляція #{{ inquiry.pk }}: {{ inquiry.subject }}</h1>
+      <p class="vault-card__subtitle">
+        Автор: <strong>{{ inquiry.sommelier.username }}</strong> &bull;
+        Подано: {{ inquiry.created_at|date:"d/m/Y, H:i" }}
+      </p>
+    </div>
+
+    <!-- Текст апеляції сомельє -->
+    <div class="inquiry-message-box">
+      <h3 class="inquiry-message-box__title">Пояснення сомельє:</h3>
+      <p class="inquiry-message-box__text">{{ inquiry.message|linebreaks }}</p>
+    </div>
+
+    <!-- Резолюція Метра -->
+    <div class="inquiry-resolution-box inquiry-resolution-box--{{ inquiry.status }}">
+      <h3 class="inquiry-resolution-box__title">Офіційна резолюція Головного Сомельє:</h3>
+      {% if inquiry.maitre_response %}
+        <p class="inquiry-resolution-box__text">{{ inquiry.maitre_response|linebreaks }}</p>
+        <span class="inquiry-resolution-box__date">
+          Дата резолюції: {{ inquiry.resolved_at|date:"d/m/Y, H:i" }}
+        </span>
+      {% else %}
+        <p class="inquiry-resolution-box__pending">
+          Апеляція перебуває на персональному розгляді Метра. Рішення буде опубліковано тут.
+        </p>
+      {% endif %}
+    </div>
+
+    <div class="vault-card__actions">
+      {% if user.profile.is_chief_sommelier %}
+        <a href="{% url 'maitre-dashboard' %}" class="vault-btn vault-btn--primary">
+          &larr; До кабінету модератора
+        </a>
+      {% endif %}
+      <a href="{% url 'profile' %}" class="vault-btn vault-btn--secondary">
+        До особистого кабінету
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

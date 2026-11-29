@@ -5,7 +5,7 @@ from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import StoryCategory, Wine, WineStory
+from .models import StoryCategory, Wine, WineQuestion, WineStory
 
 
 class WineVaultSecurityTests(TestCase):
@@ -504,4 +504,159 @@ class WineStoryTests(TestCase):
         del_resp = self.client.post(delete_url)
         self.assertEqual(del_resp.status_code, 302)
         self.assertFalse(WineStory.objects.filter(pk=self.story.pk).exists())
+
+
+class SoftLockAndConsultationTests(TestCase):
+    """Тести для Ітерації 5: Soft Lock UX, Апеляції та форма «Покупець ➔ Сомельє»"""
+
+    def setUp(self) -> None:
+        self.buyer = User.objects.create_user(
+            username="test_buyer",
+            password="pass_buyer_123",
+            email="buyer@test.local",
+        )
+        self.buyer.profile.role = "buyer"
+        self.buyer.profile.save()
+
+        self.sommelier = User.objects.create_user(
+            username="sommelier_softlock",
+            password="pass_somm_123",
+        )
+        self.sommelier.profile.role = "sommelier"
+        self.sommelier.profile.save()
+
+        self.chief = User.objects.create_user(
+            username="chief_moderator",
+            password="pass_chief_123",
+        )
+        self.chief.profile.role = "chief"
+        self.chief.profile.save()
+
+        self.wine = Wine.objects.create(
+            title="Vintage Reserve Barolo",
+            winery="Piedmont Cellars",
+            region="Piedmont, Italy",
+            year=2016,
+            wine_type="red",
+            grape="Nebbiolo",
+            price=Decimal("120.00"),
+            rating=95,
+            sommelier=self.sommelier,
+        )
+
+    def test_soft_lock_restricts_suspended_sommelier(self) -> None:
+        """Заблокований сомельє бачить заморожений льох і не може додавати/редагувати вина"""
+        self.sommelier.profile.is_suspended = True
+        self.sommelier.profile.suspension_reason = "Порушення правил дегустації шато"
+        self.sommelier.profile.save()
+
+        self.client.force_login(self.sommelier)
+
+        # 1. Перегляд власного льоху — 200, але є банер блокування та клас wine-card--suspended
+        cellar_resp = self.client.get(reverse("wine-list"))
+        self.assertEqual(cellar_resp.status_code, 200)
+        self.assertContains(cellar_resp, "Дію ліцензії сомельє тимчасово призупинено")
+        self.assertContains(cellar_resp, "Порушення правил дегустації шато")
+        self.assertContains(cellar_resp, "wine-card--suspended")
+        self.assertContains(cellar_resp, "Подати апеляцію до Метра")
+
+        # 2. Спроба додати нове вино -> блокується редиректом
+        create_resp = self.client.get(reverse("wine-create"))
+        self.assertEqual(create_resp.status_code, 302)
+        self.assertEqual(create_resp.headers["Location"], reverse("wine-list"))
+
+        # 3. Спроба редагувати існуюче вино -> блокується редиректом
+        update_resp = self.client.get(reverse("wine-update", kwargs={"pk": self.wine.pk}))
+        self.assertEqual(update_resp.status_code, 302)
+        self.assertEqual(update_resp.headers["Location"], reverse("wine-list"))
+
+    def test_chief_inquiry_flow_and_reinstatement(self) -> None:
+        """Подання апеляції сомельє та її розгляд Метром із розблокуванням у кабінеті"""
+        self.sommelier.profile.is_suspended = True
+        self.sommelier.profile.save()
+
+        self.client.force_login(self.sommelier)
+
+        # 1. Сомельє подає апеляцію
+        inquiry_url = reverse("inquiry-create")
+        post_resp = self.client.post(
+            inquiry_url,
+            data={
+                "subject": "Апеляція щодо лабораторного аналізу кислотності",
+                "message": (
+                    "Надаю протокол незалежної лабораторії. "
+                    "Прошу переглянути рішення Метра."
+                ),
+            },
+        )
+        self.assertEqual(post_resp.status_code, 302)
+
+        from accounts.models import ChiefInquiry
+        inquiry = ChiefInquiry.objects.get(sommelier=self.sommelier)
+        self.assertEqual(inquiry.status, "pending")
+
+        # 2. Метр заходить у кабінет модератора
+        self.client.force_login(self.chief)
+        dash_resp = self.client.get(reverse("maitre-dashboard"))
+        self.assertEqual(dash_resp.status_code, 200)
+        self.assertContains(dash_resp, "Кабінет Модератора Метра")
+        self.assertContains(dash_resp, "Апеляція щодо лабораторного аналізу кислотності")
+
+        # 3. Метр задовольняє апеляцію та розблоковує сомельє
+        resolve_url = reverse("inquiry-resolve", kwargs={"pk": inquiry.pk})
+        res_resp = self.client.post(
+            resolve_url,
+            data={
+                "resolution": "resolve",
+                "maitre_response": "Протокол перевірено, зауважень немає. Ліцензію відновлено.",
+            },
+        )
+        self.assertEqual(res_resp.status_code, 302)
+
+        # Перевіряємо що сомельє розблоковано
+        self.sommelier.profile.refresh_from_db()
+        self.assertFalse(self.sommelier.profile.is_suspended)
+
+        inquiry.refresh_from_db()
+        self.assertEqual(inquiry.status, "resolved")
+
+    def test_wine_question_and_answer_consultation(self) -> None:
+        """Покупець задає питання про вино, сомельє відповідає, і воно публікується"""
+        # 1. Покупець надсилає запитання зі сторінки вина
+        question_url = reverse("wine-question", kwargs={"slug": self.wine.slug})
+        post_resp = self.client.post(
+            question_url,
+            data={
+                "sender_name": "Іван Поціновувач",
+                "sender_email": "ivan@tasting.local",
+                "question": "Чи потрібно декантувати це Бароло 2016 року?",
+            },
+        )
+        self.assertEqual(post_resp.status_code, 302)
+
+        question = WineQuestion.objects.get(wine=self.wine)
+        self.assertEqual(question.sender_name, "Іван Поціновувач")
+        self.assertFalse(question.is_answered)
+
+        # 2. Сомельє відповідає на запитання
+        self.client.force_login(self.sommelier)
+        answer_url = reverse("wine-answer", kwargs={"pk": question.pk})
+        ans_resp = self.client.post(
+            answer_url,
+            data={
+                "answer": "Так, рекомендую декантувати щонайменше 2 години перед подачею.",
+            },
+        )
+        self.assertEqual(ans_resp.status_code, 302)
+
+        question.refresh_from_db()
+        self.assertTrue(question.is_answered)
+        self.assertIn("щонайменше 2 години", question.answer)
+
+        # 3. Публічний перегляд дегустаційного паспорта показує запитання та відповідь
+        detail_resp = self.client.get(self.wine.get_absolute_url())
+        self.assertEqual(detail_resp.status_code, 200)
+        self.assertContains(detail_resp, "Чи потрібно декантувати це Бароло 2016 року?")
+        self.assertContains(detail_resp, "Так, рекомендую декантувати щонайменше 2 години")
+
 

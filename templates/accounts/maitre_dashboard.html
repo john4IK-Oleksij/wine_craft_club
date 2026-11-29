@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Кабінет Модератора — Головний Сомельє | WINE VAULT{% endblock %}
+
+{% block content %}
+<div class="maitre-dashboard">
+  <header class="maitre-dashboard__header">
+    <div class="maitre-dashboard__titles">
+      <span class="maitre-dashboard__badge">Панель контролю якості</span>
+      <h1 class="maitre-dashboard__title">Кабінет Модератора Метра</h1>
+      <p class="maitre-dashboard__subtitle">
+        Органолептичний нагляд, розгляд апеляцій та керування ліцензіями сомельє клубу
+      </p>
+    </div>
+  </header>
+
+  <!-- Блок 1: Заморожені сомельє (Soft Lock — Ітерація 5.1 & 5.4) -->
+  <section class="maitre-dashboard__section">
+    <div class="maitre-dashboard__section-header">
+      <h2 class="maitre-dashboard__section-title">
+        Заморожені ліцензії сомельє ({{ suspended_sommeliers.count }})
+      </h2>
+      <p class="maitre-dashboard__section-subtitle">
+        Сомельє, чий доступ до додавання та редагування пляшок тимчасово заблоковано
+      </p>
+    </div>
+
+    {% if suspended_sommeliers %}
+      <div class="maitre-table-wrap">
+        <table class="maitre-table">
+          <thead>
+            <tr>
+              <th>Сомельє</th>
+              <th>Шато / Виноробня</th>
+              <th>Причина блокування</th>
+              <th>Дія</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sp in suspended_sommeliers %}
+              <tr>
+                <td>
+                  <strong>{{ sp.user.username }}</strong>
+                  <span class="maitre-table__subtext">{{ sp.user.email }}</span>
+                </td>
+                <td>{{ sp.winery_name|default:"—" }}</td>
+                <td>
+                  <span class="maitre-table__reason">
+                    {{ sp.suspension_reason|default:"Порушення правил дегустації" }}
+                  </span>
+                </td>
+                <td>
+                  <form method="post" action="{% url 'sommelier-reinstate' pk=sp.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary">
+                      ✓ Відновити ліцензію
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="vault-card vault-empty-box">
+        <p class="vault-empty-box__text">
+          Усі сомельє клубу мають активні дійсні ліцензії. Заморожених акаунтів немає.
+        </p>
+      </div>
+    {% endif %}
+  </section>
+
+  <!-- Блок 2: Черга апеляцій сомельє до Метра (Ітерація 5.2 & 5.4) -->
+  <section class="maitre-dashboard__section">
+    <div class="maitre-dashboard__section-header">
+      <h2 class="maitre-dashboard__section-title">
+        Апеляції та запити до Головного Сомельє ({{ paginator.count }})
+      </h2>
+      <p class="maitre-dashboard__section-subtitle">
+        Звернення щодо розблокування, перевірки органолептики та дегустаційних спорів
+      </p>
+    </div>
+
+    <!-- Фільтр статусів апеляцій -->
+    <nav class="story-filter" aria-label="Статус апеляцій">
+      <div class="story-filter__list">
+        <a href="{% url 'maitre-dashboard' %}" class="story-filter__pill {% if not current_status %}story-filter__pill--active{% endif %}">
+          Усі апеляції
+        </a>
+        {% for s_val, s_label in status_choices %}
+          <a href="?status={{ s_val }}" class="story-filter__pill {% if current_status == s_val %}story-filter__pill--active{% endif %}">
+            {{ s_label }}
+          </a>
+        {% endfor %}
+      </div>
+    </nav>
+
+    {% if inquiries %}
+      <div class="maitre-inquiries-list">
+        {% for inq in inquiries %}
+          <article class="vault-card maitre-inquiry-card">
+            <div class="maitre-inquiry-card__top">
+              <div class="maitre-inquiry-card__meta">
+                <span class="inquiry-header__badge inquiry-header__badge--status-{{ inq.status }}">
+                  {{ inq.get_status_display }}
+                </span>
+                <span class="maitre-inquiry-card__author">
+                  Сомельє: <strong>{{ inq.sommelier.username }}</strong>
+                </span>
+                <span class="maitre-inquiry-card__date">
+                  {{ inq.created_at|date:"d/m/Y, H:i" }}
+                </span>
+              </div>
+              <a href="{% url 'inquiry-detail' pk=inq.pk %}" class="vault-btn vault-btn--sm vault-btn--secondary">
+                Картка апеляції &rarr;
+              </a>
+            </div>
+
+            <h3 class="maitre-inquiry-card__subject">{{ inq.subject }}</h3>
+            <p class="maitre-inquiry-card__message">{{ inq.message|linebreaks }}</p>
+
+            {% if inq.status == 'pending' or inq.status == 'under_review' %}
+              <!-- Форма швидкої резолюції Метра прямо в кабінеті -->
+              <div class="maitre-inquiry-card__resolution-form">
+                <h4 class="maitre-inquiry-card__res-title">Винести резолюцію Метра:</h4>
+                <form method="post" action="{% url 'inquiry-resolve' pk=inq.pk %}" class="vault-form">
+                  {% csrf_token %}
+                  <div class="vault-form__row">
+                    <div class="vault-form__group vault-form__group--half">
+                      <label class="vault-form__label">Рішення</label>
+                      <select name="resolution" class="vault-form__select" required>
+                        <option value="resolve">✅ Задовольнити та зняти блокування</option>
+                        <option value="reject">❌ Відхилити апеляцію</option>
+                      </select>
+                    </div>
+                    <div class="vault-form__group vault-form__group--half">
+                      <label class="vault-form__label">Коментар Метра</label>
+                      <input type="text" name="maitre_response" class="vault-form__input" placeholder="Офіційний висновок або коментар..." required>
+                    </div>
+                  </div>
+                  <div class="vault-form__actions">
+                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary">
+                      Затвердити рішення
+                    </button>
+                  </div>
+                </form>
+              </div>
+            {% else %}
+              <div class="maitre-inquiry-card__resolved-box">
+                <strong>Резолюція Головного Сомельє:</strong>
+                <p>{{ inq.maitre_response }}</p>
+                <span class="maitre-inquiry-card__date">Дата: {{ inq.resolved_at|date:"d/m/Y, H:i" }}</span>
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+
+      {% if is_paginated %}
+        <nav class="vault-pagination">
+          {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="vault-page-link">&larr; Попередня</a>
+          {% endif %}
+          <span class="vault-page-info">
+            Сторінка {{ page_obj.number }} з {{ page_obj.paginator.num_pages }}
+          </span>
+          {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="vault-page-link">Наступна &rarr;</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="vault-card vault-empty-box">
+        <p class="vault-empty-box__text">
+          Немає апеляцій із зазначеним статусом.
+        </p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -42,6 +42,41 @@ class OwnedWineMixin(LoginRequiredMixin):
         return Wine.objects.filter(sommelier=self.request.user)
 
 
+class ActiveSommelierRequiredMixin(OwnedWineMixin):
+    """
+    Захисний міксин відхилення дій для заблокованих сомельє (Soft Lock UX — Ітерація 5):
+    Забороняє додавання нових вин та редагування пляшок, якщо дію ліцензії призупинено.
+    """
+
+    def dispatch(
+        self,
+        request: HttpRequest,
+        *args: Any,
+        **kwargs: Any,
+    ) -> HttpResponse:
+        if not request.user.is_authenticated:
+            return self.handle_no_permission()
+
+        profile = getattr(request.user, "profile", None)
+        if not profile or not profile.is_sommelier:
+            messages.info(
+                request,
+                "Особистий льох доступний лише для авторів вин та сомельє.",
+            )
+            return redirect("profile")
+
+        if profile.is_suspended:
+            messages.error(
+                request,
+                "Дію вашої ліцензії сомельє призупинено. "
+                "Операції з пляшками заблоковані до розгляду апеляції Головним Сомельє.",
+            )
+            return redirect("wine-list")
+
+        return super().dispatch(request, *args, **kwargs)
+
+
+
 class ChiefSommelierRequiredMixin(LoginRequiredMixin):
     """
     Захисний міксин для Головного Сомельє (Метра):

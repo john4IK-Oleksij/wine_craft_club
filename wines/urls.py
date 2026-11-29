@@ -8,6 +8,17 @@ urlpatterns: list[URLPattern] = [
     path("", views.MarketplaceIndexView.as_view(), name="index"),
     path("wines/<slug:slug>/", views.WineDetailView.as_view(), name="wine-detail"),
     path("wine/<int:pk>/", views.WineDetailView.as_view(), name="wine-detail"),
+    path(
+        "wines/<slug:slug>/question/",
+        views.WineQuestionCreateView.as_view(),
+        name="wine-question",
+    ),
+    path(
+        "wines/questions/<int:pk>/answer/",
+        views.WineQuestionAnswerView.as_view(),
+        name="wine-answer",
+    ),
+
     # Блог Головного Сомельє («А чи ви знали?..» — Ітерація 4)
     path("blog/", views.BlogArticleView.as_view(), name="blog"),
     path("blog/new/", views.WineStoryCreateView.as_view(), name="story-create"),

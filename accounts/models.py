@@ -127,3 +127,63 @@ class SommelierProfile(models.Model):
     def is_active_sommelier(self) -> bool:
         """Сомельє з дійсною не заблокованою ліцензією"""
         return self.is_sommelier and not self.is_suspended
+
+
+class InquiryStatus(models.TextChoices):
+    PENDING = "pending", "Очікує розгляду Метра"
+    UNDER_REVIEW = "under_review", "На розгляді"
+    RESOLVED = "resolved", "Розглянуто / Задоволено"
+    REJECTED = "rejected", "Відхилено"
+
+
+class ChiefInquiry(models.Model):
+    """
+    Апеляція або запит сомельє до Головного Сомельє (Метра):
+    Прямий канал зв'язку при замороженні ліцензії (Soft Lock) чи суперечливих оцінках.
+    """
+
+    sommelier = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="chief_inquiries",
+        verbose_name="Автор апеляції (сомельє)",
+    )
+    subject = models.CharField(
+        max_length=200,
+        verbose_name="Тема апеляції",
+        help_text="Короткий опис причини звернення до Метра",
+    )
+    message = models.TextField(
+        verbose_name="Текст звернення",
+        help_text="Детальне пояснення ситуації або прохання зняти обмеження ліцензії",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=InquiryStatus.choices,
+        default=InquiryStatus.PENDING,
+        db_index=True,
+        verbose_name="Статус розгляду",
+    )
+    maitre_response = models.TextField(
+        blank=True,
+        verbose_name="Офіційна відповідь Головного Сомельє",
+        help_text="Резолюція Метра щодо результатів розгляду апеляції",
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Дата подання",
+    )
+    resolved_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Дата резолюції",
+    )
+
+    class Meta:
+        verbose_name = "Апеляція до Метра"
+        verbose_name_plural = "Апеляції та запити до Метра"
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"Апеляція #{self.pk}: {self.subject} ({self.get_status_display()})"
+
