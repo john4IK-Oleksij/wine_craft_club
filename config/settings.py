@@ -30,21 +30,24 @@ if env_file.exists():
                     _k, _v = _line.split("=", 1)
                     os.environ.setdefault(_k.strip(), _v.strip())
 
+# SECURITY: DEBUG must default to False for commercial production safety
+DEBUG: bool = os.getenv("DJANGO_DEBUG", "False").lower() in ("true", "1")
+
 # SECURITY: Secret key is loaded strictly from environment in production
 _secret_key = os.getenv("SECRET_KEY", "").strip()
 if not _secret_key:
-    if os.getenv("DJANGO_DEBUG", "True").lower() not in ("true", "1"):
+    if not DEBUG:
         raise ImproperlyConfigured("SECRET_KEY environment variable is required in production!")
     _secret_key = get_random_secret_key()
 
 SECRET_KEY: str = _secret_key
 
-# DEBUG is True locally, but can be set to False via DJANGO_DEBUG=False on Railway
-DEBUG: bool = os.getenv("DJANGO_DEBUG", "True").lower() in ("true", "1")
-
 # Allowed hosts and CSRF trusted origins for Railway and local development
+# SECURITY: Default to safe hosts (localhost, 127.0.0.1) instead of "*"
 ALLOWED_HOSTS: list[str] = [
-    host.strip() for host in os.getenv("ALLOWED_HOSTS", "*").split(",") if host.strip()
+    host.strip() 
+    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") 
+    if host.strip()
 ]
 
 _extra_csrf: str = os.getenv("CSRF_TRUSTED_ORIGINS", "")
@@ -115,20 +118,22 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Use PostgreSQL from DATABASE_URL if provided (Railway), else fallback to SQLite
 database_url: str | None = os.getenv("DATABASE_URL")
 if database_url:
-    DATABASES: dict[str, dict[str, Any]] = {
-        "default": dj_database_url.config(
+    _default_db: dict[str, Any] = dict(
+        dj_database_url.config(
             default=database_url,
             conn_max_age=600,
             conn_health_checks=True,
         )
-    }
+    )
 else:
-    DATABASES: dict[str, dict[str, Any]] = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
-        }
+    _default_db = {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": BASE_DIR / "db.sqlite3",
     }
+
+DATABASES: dict[str, Any] = {
+    "default": _default_db,
+}
 
 
 # Password validation
@@ -193,22 +198,56 @@ SESSION_COOKIE_HTTPONLY: bool = True
 SESSION_COOKIE_SECURE: bool = not DEBUG
 SESSION_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
 
+# CSRF Cookie Security (аналогічно сесії)
+CSRF_COOKIE_SECURE: bool = not DEBUG
+CSRF_COOKIE_HTTPONLY: bool = True
+CSRF_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = "lax"
+
+# SSL/TLS Security Headers (для production на Railway)
+# SECURITY: Enable SSL redirect in production
+SECURE_SSL_REDIRECT: bool = not DEBUG
+# SECURITY: HTTP Strict Transport Security (HSTS) - 1 год на production
+SECURE_HSTS_SECONDS: int = 31536000 if not DEBUG else 0  # 365 днів на prod, 0 на dev
+SECURE_HSTS_INCLUDE_SUBDOMAINS: bool = not DEBUG
+SECURE_HSTS_PRELOAD: bool = not DEBUG
+
+# SECURITY: Additional XSS и clickjacking headers
+SECURE_BROWSER_XSS_FILTER: bool = True
+X_FRAME_OPTIONS: str = "DENY"
+
+# SECURITY: Content Security Policy (базова конфіг для захисту від XSS)
+SECURE_CONTENT_SECURITY_POLICY: dict[str, list[str]] = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'"],  # TODO: видалити unsafe-inline у майбутньому
+    "style-src": ["'self'", "'unsafe-inline'"],   # TODO: видалити unsafe-inline у майбутньому
+    "img-src": ["'self'", "data:", "https:"],
+    "font-src": ["'self'", "data:"],
+    "connect-src": ["'self'"],
+    "frame-ancestors": ["'none'"],
+}
+
 # ==============================================================================
 # EMAIL NOTIFICATIONS (GMAIL SMTP / CONSOLE FALLBACK) — ІТЕРАЦІЯ 6
 # ==============================================================================
 EMAIL_HOST_USER: str = os.getenv("EMAIL_HOST_USER", "").strip()
 EMAIL_HOST_PASSWORD: str = os.getenv("EMAIL_HOST_PASSWORD", "").strip()
 
-if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
-    EMAIL_BACKEND: str = "django.core.mail.backends.smtp.EmailBackend"
-    EMAIL_HOST: str = "smtp.gmail.com"
-    EMAIL_PORT: int = 587
-    EMAIL_USE_TLS: bool = True
-    EMAIL_TIMEOUT: int = 10
-    DEFAULT_FROM_EMAIL: str = f"Wine Vault <{EMAIL_HOST_USER}>"
-else:
-    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-    DEFAULT_FROM_EMAIL = "Wine Vault <noreply@wine-vault.local>"
+_use_smtp = bool(EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+
+EMAIL_BACKEND: str = (
+    "django.core.mail.backends.smtp.EmailBackend"
+    if _use_smtp
+    else "django.core.mail.backends.console.EmailBackend"
+)
+EMAIL_HOST: str = "smtp.gmail.com"
+EMAIL_PORT: int = 587
+EMAIL_USE_TLS: bool = True
+EMAIL_TIMEOUT: int = 10
+DEFAULT_FROM_EMAIL: str = (
+    f"Wine Vault <{EMAIL_HOST_USER}>"
+    if _use_smtp
+    else "Wine Vault <noreply@wine-vault.local>"
+)
 
 # ==============================================================================
 # REST FRAMEWORK & SIMPLEJWT (ІТЕРАЦІЯ 9)
