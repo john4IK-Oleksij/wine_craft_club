@@ -74,6 +74,14 @@ class Cart(models.Model):
         return sum(item.quantity for item in self.items.all())
 
     @property
+    def available_quantity(self) -> int:
+        """Кількість виключно доступних пляшок (без заморожених сомельє)"""
+        items = self.items.select_related(
+            "wine", "wine__sommelier", "wine__sommelier__profile"
+        )
+        return sum(item.quantity for item in items if item.is_available)
+
+    @property
     def total_price(self) -> Decimal:
         """Загальна сума виключно доступних пляшок"""
         total = Decimal("0.00")
@@ -97,12 +105,11 @@ class Cart(models.Model):
 
     @property
     def is_checkout_ready(self) -> bool:
-        """Чи готовий кошик до переходу на оформлення замовлення"""
+        """Чи готовий кошик до переходу на оформлення замовлення (наявність доступних пляшок)"""
         return (
             self.items.exists()
-            and not self.has_suspended_items
-            and not self.has_out_of_stock_items
             and self.total_price > Decimal("0.00")
+            and self.available_quantity > 0
         )
 
 

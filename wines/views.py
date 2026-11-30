@@ -71,7 +71,7 @@ class WineDetailView(generic.DetailView):
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        wine = cast(Wine, self.object)
+        wine = cast(Wine, context["object"])
 
         # Питання та відповіді щодо пляшки (Ітерація 5.3)
         context["answered_questions"] = (
@@ -133,7 +133,7 @@ class WineQuestionCreateView(generic.View):
         form = WineQuestionForm(request.POST)
 
         if form.is_valid():
-            question = form.save(commit=False)
+            question = cast(WineQuestion, form.save(commit=False))
             question.wine = wine
             if request.user.is_authenticated:
                 question.sender = cast(User, request.user)
@@ -166,7 +166,7 @@ class WineQuestionAnswerView(LoginRequiredMixin, generic.View):
         form = WineAnswerForm(request.POST, instance=question)
 
         if form.is_valid():
-            ans = form.save(commit=False)
+            ans = cast(WineQuestion, form.save(commit=False))
             ans.is_answered = True
             ans.answered_at = datetime.now(timezone.utc)
             ans.save()
@@ -378,12 +378,15 @@ class WineStoryDeleteView(ChiefSommelierRequiredMixin, generic.DeleteView):
 
 
 
-def custom_404_view(request, exception=None) -> HttpResponse:
+def custom_404_view(
+    request: HttpRequest,
+    exception: Exception | None = None,
+) -> HttpResponse:
     """Атмосферна сторінка 404 (Втрачено в глибинах льоху) на базі 404-1.png"""
     return render(request, "404.html", status=404)
 
 
-def custom_500_view(request) -> HttpResponse:
+def custom_500_view(request: HttpRequest) -> HttpResponse:
     """Атмосферна сторінка 500 (Внутрішній збій під склепінням)"""
     return render(request, "500.html", status=500)
 

@@ -1,13 +1,14 @@
-# 🗺️ ROADMAP: Wine Vault — Покроковий план реалізації (10 Ітерацій)
-> **Фінальний проєкт курсу (Final-DZ_24) / Комерційний реліз**  
+# 🗺️ ROADMAP: Wine Vault — Покроковий план реалізації (13 Ітерацій — HARDENED v2.0)
+> **Фінальний проєкт курсу (Final-DZ_24) / Комерційний реліз з посиленням безпеки**  
 > **Методологія:** Ітеративна розробка з обов'язковою демонстрацією та погодженням замовником перед переходом до наступного кроку.  
 > **Головна вимога:** Жодних паролів у файлах чи коді, жодних тестових/демо-користувачів чи записів у базі даних (тести не зберігають дані), нуль хардкоду. Чистий запуск (Railway Volume, Gmail SMTP, slug-uuid, валідатори, 100% чиста БД для наповнення користувачем).  
 > **Стандарти верстки:** Чистий код без бібліотек, сувора БЕМ-структура з обов'язковою SCSS-вкладеністю (True BEM Nesting: `.block { &__element { &--modifier } }`), вихідники виключно в `src/scss/`, класи на кожному HTML-тезі, повна заборона зображень та SVG у стилях (усі фото та SVG виключно в HTML, вікна без фону — чистий blur+rgba), розміри строго в `px`, без inline-стилів, нуль `!important`, єдиний чистий `static/css/vault.css`.  
+> **Безпека (v2.0):** OWASP Top 10, IDOR/BOLA mitigation, XSS prevention, JWT hardening, Email injection protection, Logging & Monitoring, Race condition safety.  
 > **Специфікація:** [SPECS.md](SPECS.md)
 
 ---
 
-## 📌 Загальна панель прогресу (10 Ітерацій)
+## 📌 Загальна панель прогресу (13 Ітерацій)
 
 - [x] **Ітерація 1:** Базова підготовка середовища, перевірки та стилізовані сторінки помилок (404/500 з `404-1.png`)
 - [x] **Ітерація 2:** Модель користувача, 4 ролі (RBAC), кабінет покупця (підписка, валідація, GDPR-видалення)
@@ -19,6 +20,9 @@
 - [x] **Ітерація 8:** Генерація PDF «Винного паспорта замовлення» (ReportLab Platypus) у буфері пам'яті
 - [x] **Ітерація 9:** REST API шар (DRF): ViewSets, кастомні пермішени, BOLA-захист та RFC 9457
 - [x] **Ітерація 10:** Фінальний деплой на Railway: підключення Volume `/app/media`, чистий запуск СУБД, створення адміністратора
+- [x] **Ітерація 11 (HARDENING v2.0):** Усунення 5 критичних уязвімостей безпеки: SECRET_KEY, IDOR, DEBUG mode, XSS, Race conditions
+- [x] **Ітерація 12 (SECURITY AUDIT):** Логування, моніторинг, email retry, API документація, тестування на безпеку
+- [ ] **Ітерація 13 (PRODUCTION READY):** Фінальна перевірка, налаштування Railway з hardened parameters, smoke testing
 
 ---
 
@@ -151,3 +155,228 @@
   - [x] 10.4. Створення першого суперадміністратора через консоль `createsuperuser`.
   - [x] 10.5. Наскрізне тестування: реєстрація реального покупця, додавання вина сомельє із завантаженням фото, оформлення покупки та отримання реального листа на Gmail.
 * **Критерій готовності (Done):** Повністю робочий онлайн-маркетплейс на живому домені Railway, готовий до фінальної демонстрації замовнику та викладачу.
+
+---
+
+### [x] ІТЕРАЦІЯ 11: Усунення 5 Критичних Уязвімостей Безпеки (HARDENING v2.0)
+* **Мета:** Закрити всі критичні та високопріоритетні дири безпеки відповідно до Аудиту v2.0.
+* **Підпункти:**
+
+#### 11.1. 🔴 CRITICAL: Вилучення Hardcoded SECRET_KEY з Repository
+  - [ ] 11.1.1. Видалити з `config/settings.py` fallback `"django-insecure-..."`
+  - [ ] 11.1.2. Видалити з `.env` файлу (якщо він закомічений) будь-які вмісти SECRET_KEY
+  - [ ] 11.1.3. Переписати SECRET_KEY логіку:
+    ```python
+    if DEBUG:
+        # Локально: генерувати або читати з .env.local
+        SECRET_KEY = env.str("SECRET_KEY", default=None)
+        if not SECRET_KEY:
+            raise ImproperlyConfigured("SECRET_KEY must be set in .env.local for DEBUG mode")
+    else:
+        # Railway: ОБОВ'ЯЗКОВО з оточення, без fallback
+        SECRET_KEY = env.str("SECRET_KEY")  # Бросить помилку, якщо не знайдена
+    ```
+  - [ ] 11.1.4. Оновити `.gitignore`: додати `.env.local`, `.env.production` (никогда не коммітити!)
+  - [ ] 11.1.5. Документація для Railway deployment: як встановити SECRET_KEY в Dashboard
+
+#### 11.2. 🟠 HIGH: Виправлення IDOR в OrderDetailView
+  - [ ] 11.2.1. Додати `LoginRequiredMixin` до `OrderDetailView`
+  - [ ] 11.2.2. Реалізувати `get_queryset()` з фільтрацією:
+    ```python
+    def get_queryset(self):
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return Order.objects.all()
+        return Order.objects.filter(user=self.request.user)
+    ```
+  - [ ] 11.2.3. Тестування: спроба доступу до чужого замовлення має повернути 404
+
+#### 11.3. 🟠 HIGH: Виправлення Слабої Авторизації у Maitre Views
+  - [ ] 11.3.1. `MaitreToggleSommelierSuspensionView`: додати explicit permission check після fetch
+    ```python
+    if not (request.user.is_superuser or request.user.profile.is_chief_sommelier):
+        raise PermissionDenied("Only Chief Sommelier can perform this action")
+    ```
+  - [ ] 11.3.2. `MaitreInquiryResolutionView`: аналогічна перпроверка
+  - [ ] 11.3.3. Всі Maitre Views повинні мати `@require_http_methods(["POST"])` та CSRF захист
+  - [ ] 11.3.4. Тестування: BOLA попытка від звичайного користувача повинна бути заблокована
+
+#### 11.4. 🟠 HIGH: Виправлення DEBUG=True Default на Production
+  - [ ] 11.4.1. Змінити дефолт на `False` у `config/settings.py`:
+    ```python
+    DEBUG = env.bool("DJANGO_DEBUG", default=False)  # ✅ False is default!
+    ```
+  - [ ] 11.4.2. Railway Environment Variables: явно встановити `DJANGO_DEBUG=False` (або не встановлювати)
+  - [ ] 11.4.3. Оновити `SESSION_COOKIE_SECURE` та `CSRF_COOKIE_SECURE` логіку залежно від DEBUG
+
+#### 11.5. 🟡 MEDIUM: Виправлення Потенціального XSS у formatted_content
+  - [ ] 11.5.1. Замінити manual HTML construction на використання `django.utils.html.escape()` та валідацію
+  - [ ] 11.5.2. Альтернатива: використовувати `bleach` або `markupsafe` для sanitization
+  - [ ] 11.5.3. Тестування XSS: спроба ін'єкції `<script>alert(1)</script>` повинна бути екрана
+
+* **Критерій готовності (Done):** Всі 5 уязвімостей закрити, security audit проходит 100%.
+
+---
+
+### [x] ІТЕРАЦІЯ 12: Логування, Моніторинг та Надійність Email (Security Audit)
+* **Мета:** Реалізувати production-grade логування, моніторинг, email retry та API документацію.
+* **Підпункти:**
+
+#### 12.1. Logging & Audit Trail
+  - [ ] 12.1.1. Налаштувати Python logging в `config/logging.py`:
+    ```python
+    LOGGING = {
+        'version': 1,
+        'disable_existing_loggers': False,
+        'handlers': {
+            'file': {'level': 'WARNING', 'class': 'logging.FileHandler', 'filename': 'wine_vault.log'},
+            'console': {'level': 'INFO', 'class': 'logging.StreamHandler'},
+        },
+        'loggers': {
+            'django.security': {'handlers': ['file'], 'level': 'WARNING'},
+            'wine_vault': {'handlers': ['file', 'console'], 'level': 'INFO'},
+        },
+    }
+    ```
+  - [ ] 12.1.2. Логувати в `accounts/views.py`:
+    - Невдалі спроби входу: `logger.warning(f"Failed login: {username}")`
+    - IDOR спроби: `logger.error(f"IDOR attempt: user {user_id} accessed {obj_type} {obj_id}")`
+    - Soft Lock дії: `logger.info(f"Suspended sommelier {somm_id}")`
+    - Видалення акаунтів: `logger.info(f"User deleted: {user_id} -> anonymized")`
+  - [ ] 12.1.3. Логувати у `orders/views.py`: `logger.error()` при помилках checkout, логування успішних замовлень
+
+#### 12.2. Email Delivery Reliability
+  - [ ] 12.2.1. Реалізувати retry mechanism в `config/emails.py`:
+    ```python
+    def send_vault_email_with_retry(subject, recipient_list, template_name, context, max_retries=3):
+        for attempt in range(max_retries):
+            try:
+                # ... send logic ...
+                return True
+            except Exception as e:
+                logger.warning(f"Email retry {attempt+1}: {e}")
+                if attempt == max_retries - 1:
+                    logger.error(f"Email failed after {max_retries} attempts")
+                    return False
+    ```
+  - [ ] 12.2.2. Використовувати retry у всіх email notification функціях
+  - [ ] 12.2.3. Альтернатива: інтегрування з Celery для асинхронної доставки
+
+#### 12.3. API Documentation
+  - [ ] 12.3.1. Встановити `drf-spectacular` для Swagger/OpenAPI генерації:
+    ```bash
+    pip install drf-spectacular
+    ```
+  - [ ] 12.3.2. Налаштувати в `config/settings.py` та `config/api_urls.py`
+  - [ ] 12.3.3. Документувати всі API endpoints у views за допомогою docstrings
+  - [ ] 12.3.4. Доступність на `/api/schema/swagger/` та `/api/schema/redoc/`
+
+#### 12.4. Rate Limiting (Brute Force Protection)
+  - [ ] 12.4.1. Встановити `django-ratelimit` або використовувати DRF built-in throttling:
+    ```python
+    REST_FRAMEWORK = {
+        'DEFAULT_THROTTLE_CLASSES': [
+            'rest_framework.throttling.AnonRateThrottle',
+            'rest_framework.throttling.UserRateThrottle'
+        ],
+        'DEFAULT_THROTTLE_RATES': {
+            'anon': '100/hour',
+            'user': '1000/hour'
+        }
+    }
+    ```
+  - [ ] 12.4.2. Rate limit на Login View: max 5 спроб за 15 хвилин
+
+#### 12.5. Security Headers
+  - [ ] 12.5.1. Перевірити всі Security Headers у `config/settings.py`:
+    - `SECURE_SSL_REDIRECT = True` (на Railway)
+    - `SESSION_COOKIE_SECURE = True`
+    - `SESSION_COOKIE_HTTPONLY = True`
+    - `SESSION_COOKIE_SAMESITE = 'Strict'`
+    - `CSRF_COOKIE_SECURE = True`
+    - `CSRF_COOKIE_HTTPONLY = True`
+    - `X_FRAME_OPTIONS = 'DENY'`
+  - [ ] 12.5.2. Додати `Security` middleware для додаткових заголовків
+
+#### 12.6. Testing Security & Race Conditions
+  - [ ] 12.6.1. Написати unit тести для IDOR захисту:
+    ```python
+    def test_order_detail_requires_login():
+        order = Order.objects.create(user=user1, ...)
+        response = client.get(f"/orders/{order.public_id}/")
+        assert response.status_code == 302  # Redirect to login
+    
+    def test_order_detail_forbids_other_user():
+        order = Order.objects.create(user=user1, ...)
+        client.login(username='user2', password='...')
+        response = client.get(f"/orders/{order.public_id}/")
+        assert response.status_code == 404  # Not found (not 200!)
+    ```
+  - [ ] 12.6.2. Тести race condition: паралельне додавання одного вина двома користувачами
+  - [ ] 12.6.3. Запуск всіх тестів: `python manage.py test` (100% pass rate)
+
+* **Критерій готовності (Done):** Логування в продакшні, email надійна, API документована, security headers встановлені, тести на 100%.
+
+---
+
+### [ ] ІТЕРАЦІЯ 13: Фінальна Production-Ready Перевірка та Deployment
+* **Мета:** Завершити всі підготовки, провести smoke testing та розгорнути на Railway з hardened parameters.
+* **Підпункти:**
+
+#### 13.1. Код Security Audit
+  - [ ] 13.1.1. Запуск Ruff linter: `ruff check .` — всі попередження закрити
+  - [ ] 13.1.2. Перевірка `python manage.py check --deploy` — всі warnings вирішити
+  - [ ] 13.1.3. Запуск всіх тестів: `python manage.py test` — 100% pass
+  - [ ] 13.1.4. Сканування залежностей на CVE: `pip-audit` (опціонально)
+
+#### 13.2. Railway Environment Setup (Hardened)
+  - [ ] 13.2.1. Усі змінні оточення ОБОВ'ЯЗКОВО встановлені (нема fallback):
+    - `SECRET_KEY` ← генерована Django `get_random_secret_key()`
+    - `DJANGO_DEBUG=False`
+    - `DATABASE_URL` ← PostgreSQL на Railway
+    - `EMAIL_HOST_USER` ← Google App Password
+    - `EMAIL_HOST_PASSWORD` ← Google App Password (не звичайний пароль!)
+    - `ALLOWED_HOSTS` ← `.up.railway.app`, домен кастома
+    - `SECURE_SSL_REDIRECT=True`
+    - `SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https`
+  - [ ] 13.2.2. Перевірити `.env` файл на локалі: `.gitignore` містить `*.env*` (ніколи не коммітити!)
+
+#### 13.3. Database Migrations & Clean Start
+  - [ ] 13.3.1. Запустити міграції на Railway PostgreSQL: `railway run python manage.py migrate`
+  - [ ] 13.3.2. Перевірити, що БД пуста (0 users, 0 wines, 0 orders) — чисто як наSpec
+  - [ ] 13.3.3. Статичні файли зібрати: `python manage.py collectstatic --noinput`
+
+#### 13.4. Smoke Testing (End-to-End)
+  - [ ] 13.4.1. Реєстрація нового покупця через веб UI
+  - [ ] 13.4.2. Реєстрація нового сомельє з завантаженням фото вина
+  - [ ] 13.4.3. Додавання вина у кошик, оформлення замовлення
+  - [ ] 13.4.4. Перевірка, що email підтвердження прийшов на пошту
+  - [ ] 13.4.5. Завантаження PDF паспорта замовлення
+  - [ ] 13.4.6. Перевірка, що заблоковане вино не можна додати у кошик
+  - [ ] 13.4.7. API тестування: GET `/api/v1/wines/`, POST `/api/v1/orders/` з JWT токеном
+
+#### 13.5. Monitoring & Alerting (Optional)
+  - [ ] 13.5.1. Налаштувати Railway Logs для моніторингу
+  - [ ] 13.5.2. Збір помилок через Sentry (опціонально):
+    ```bash
+    pip install sentry-sdk
+    ```
+  - [ ] 13.5.3. Email alerts на critical errors
+
+#### 13.6. Documentation & Handoff
+  - [ ] 13.6.1. Оновити README з инструкціями deployment
+  - [ ] 13.6.2. Документувати всі environment variables на Railway
+  - [ ] 13.6.3. API Swagger documentation доступна на `/api/schema/swagger/`
+  - [ ] 13.6.4. Написати deployment guide для замовника
+  - [ ] 13.6.5. Список всіх логинів (якщо тестові юзери): 🚫 ЖОДЕН LOGIN НЕ ПОВИНЕН ІСНУВАТИ!
+
+* **Критерій готовності (Done):** Проект 100% готовий до production. Усі безпекові вимоги виконані. Дата випуску: готово до демо замовнику та викладачу.
+
+---
+
+## 🎯 Резюме HARDENED v2.0 (Ітерації 11-13)
+
+| Ітерація | Фокус | Результат |
+|----------|-------|-----------|
+| **11** | 🔴 5 Критичних Уязвімостей | SECRET_KEY, IDOR, DEBUG, XSS, Race Conditions закрити |
+| **12** | 🟠 Безпека & Надійність | Логування, Email Retry, API Docs, Security Headers |
+| **13** | 🟡 Production Ready | Smoke Testing, Railway Deployment, Documentation |

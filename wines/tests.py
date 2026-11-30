@@ -435,6 +435,23 @@ class WineStoryTests(TestCase):
         self.assertContains(response, "Château d&#x27;Yquem Sauternes")
         self.assertContains(response, "Рекомендована пляшка до цієї історії")
 
+    def test_formatted_content_xss_protection(self) -> None:
+        """Перевірка захисту від XSS-ін'єкцій у formatted_content: будь-які теги екрануються"""
+        xss_payload = '<img src=x onerror="alert(1)">\n\n<script>alert("hack")</script>'
+        story = WineStory.objects.create(
+            title="XSS Test Story",
+            category=StoryCategory.TRIVIA,
+            summary="Testing XSS sanitization",
+            content=xss_payload,
+            author=self.chief,
+            is_published=True,
+        )
+        formatted = story.formatted_content
+        self.assertNotIn("<img", formatted)
+        self.assertNotIn("<script>", formatted)
+        self.assertIn("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;", formatted)
+        self.assertIn("&lt;script&gt;", formatted)
+
     def test_story_creation_permissions(self) -> None:
         """Лише Головний Сомельє або Адмін може створити статтю"""
         create_url = reverse("story-create")

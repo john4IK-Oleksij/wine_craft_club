@@ -50,6 +50,28 @@ class SignUpView(CreateView):
         )
         return redirect("index")
 
+    def form_invalid(self, form: BaseModelForm[Any]) -> HttpResponse:
+        error_msgs: list[str] = []
+        for field, errors in form.errors.items():
+            for error in errors:
+                field_label = (
+                    form.fields[field].label
+                    if field in form.fields and form.fields[field].label
+                    else field
+                )
+                if field == "__all__":
+                    error_msgs.append(str(error))
+                else:
+                    error_msgs.append(f"{field_label}: {error}")
+
+        full_msg = (
+            "Помилка реєстрації! " + "; ".join(error_msgs)
+            if error_msgs
+            else "Помилка реєстрації. Перевірте виділені поля."
+        )
+        messages.error(self.request, full_msg)
+        return super().form_invalid(form)
+
 
 class ProfileView(LoginRequiredMixin, TemplateView):
     """Особистий кабінет користувача з інформацією про роль та статус підписки"""
@@ -112,7 +134,7 @@ class ChiefInquiryCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form: BaseModelForm[ChiefInquiry]) -> HttpResponse:
         form.instance.sommelier = cast(User, self.request.user)
-        inquiry = cast(ChiefInquiry, form.instance)
+        inquiry = form.instance
         response = super().form_valid(form)
         notify_maitre_new_inquiry(inquiry)
         messages.success(

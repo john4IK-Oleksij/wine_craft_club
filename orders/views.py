@@ -200,10 +200,17 @@ class CheckoutView(View):
             }
 
         form = CheckoutForm(initial=initial_data)
+        available_items = [
+            item
+            for item in cart.items.select_related(
+                "wine", "wine__sommelier", "wine__sommelier__profile"
+            )
+            if item.is_available
+        ]
         context: dict[str, Any] = {
             "form": form,
             "cart": cart,
-            "items": cart.items.select_related("wine"),
+            "items": available_items,
         }
         return render(request, self.template_name, context)
 
@@ -215,10 +222,17 @@ class CheckoutView(View):
 
         form = CheckoutForm(request.POST)
         if not form.is_valid():
+            available_items = [
+                item
+                for item in cart.items.select_related(
+                    "wine", "wine__sommelier", "wine__sommelier__profile"
+                )
+                if item.is_available
+            ]
             context: dict[str, Any] = {
                 "form": form,
                 "cart": cart,
-                "items": cart.items.select_related("wine"),
+                "items": available_items,
             }
             return render(request, self.template_name, context)
 
@@ -231,7 +245,17 @@ class CheckoutView(View):
                 order.total_price = cart.total_price
                 order.save()
 
-                cart_items = list(cart.items.select_related("wine"))
+                cart_items = [
+                    item
+                    for item in cart.items.select_related(
+                        "wine", "wine__sommelier", "wine__sommelier__profile"
+                    )
+                    if item.is_available
+                ]
+                if not cart_items:
+                    raise ValueError("У вашому кошику немає доступних пляшок для оформлення!")
+
+                purchased_item_pks: list[int] = [item.pk for item in cart_items]
                 wine_ids: list[int] = [item.wine.pk for item in cart_items]
 
                 # Блокуємо записи у базі даних (SELECT FOR UPDATE)
@@ -263,8 +287,8 @@ class CheckoutView(View):
                         stock=F("stock") - item.quantity
                     )
 
-                # Очищення кошика після успішного оформлення
-                cart.items.all().delete()
+                # Очищення замовлених доступних позицій з кошика
+                cart.items.filter(pk__in=purchased_item_pks).delete()
 
         except ValueError as exc:
             messages.error(request, str(exc))

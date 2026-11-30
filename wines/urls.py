@@ -26,6 +26,8 @@ urlpatterns: list[URLPattern] = [
     path("blog/<slug:slug>/edit/", views.WineStoryUpdateView.as_view(), name="story-update"),
     path("blog/<slug:slug>/delete/", views.WineStoryDeleteView.as_view(), name="story-delete"),
     # Псевдонім для зворотної сумісності
+    path("stories/create/", views.WineStoryCreateView.as_view(), name="story-create-alias"),
+    path("stories/new/", views.WineStoryCreateView.as_view(), name="story-new-alias"),
     path("stories/<slug:slug>/", views.BlogArticleView.as_view(), name="story-detail"),
 
     # Особистий льох сомельє (CRUD на базі OwnedWineMixin)

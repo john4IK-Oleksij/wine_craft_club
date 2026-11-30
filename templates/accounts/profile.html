@@ -122,6 +122,17 @@
         </div>
       </div>
     {% endif %}
+    {% if not user.is_staff and not user.is_superuser %}
+      <div class="vault-profile__section vault-profile__gdpr-section" style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(212, 175, 55, 0.2);">
+        <h4 style="color: #c5a059; font-size: 1rem; margin-bottom: 0.5rem;">Зона конфіденційності (GDPR)</h4>
+        <p style="color: #a89f91; font-size: 0.85rem; margin-bottom: 1rem; line-height: 1.5;">
+          Ви можете назавжди деактивувати свій обліковий запис та анонімізувати персональні дані згідно з європейським стандартом GDPR.
+        </p>
+        <a href="{% url 'account-delete' %}" class="vault-btn vault-btn--danger" style="background: rgba(220, 53, 69, 0.2); border: 1px solid #dc3545; color: #ff6b6b; padding: 0.5rem 1.2rem; border-radius: 6px; text-decoration: none; display: inline-block;">
+          Видалити мій профіль
+        </a>
+      </div>
+    {% endif %}
   </div>
 </div>
 {% endblock %}

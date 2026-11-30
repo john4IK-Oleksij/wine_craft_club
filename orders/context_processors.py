@@ -31,9 +31,11 @@ def cart_context(request: HttpRequest) -> dict[str, Any]:
         return {
             "cart_items_count": 0,
             "cart_total_price": 0,
+            "cart_wine_ids": set(),
         }
 
     return {
         "cart_items_count": cart.total_quantity,
         "cart_total_price": cart.total_price,
+        "cart_wine_ids": set(cart.items.values_list("wine_id", flat=True)),
     }

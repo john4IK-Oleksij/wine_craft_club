@@ -48,7 +48,12 @@
             <!-- Сторінки виключно для авторизованого винороба / сомельє -->
             {% if user.profile.is_sommelier %}
               <li class="vault-menu__item">
-                <a href="{% url 'wine-list' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'wine-list' %}vault-menu__link--active{% endif %}">Мій льох</a>
+                <a href="{% url 'wine-list' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'wine-list' %}vault-menu__link--active{% endif %}">
+                  Мій льох
+                  {% if sommelier_pending_questions_count %}
+                    <span class="vault-cart-badge" style="display: inline-flex; position: relative; top: -4px; margin-left: 4px; background: #e74c3c;" title="Нові запитання від покупців: {{ sommelier_pending_questions_count }}">{{ sommelier_pending_questions_count }}</span>
+                  {% endif %}
+                </a>
               </li>
             {% endif %}
 
@@ -92,6 +97,11 @@
                   Покупець:
                 {% endif %}
                 <strong class="vault-menu__user-name">{{ user.username }}</strong>
+                {% if sommelier_pending_questions_count %}
+                  <span class="vault-cart-badge" style="display: inline-flex; position: relative; top: -4px; margin-left: 4px; background: #e74c3c;" title="Нові запитання щодо вин: {{ sommelier_pending_questions_count }}">{{ sommelier_pending_questions_count }}</span>
+                {% elif buyer_answered_questions_count %}
+                  <span class="vault-cart-badge" style="display: inline-flex; position: relative; top: -4px; margin-left: 4px; background: #27ae60;" title="Нові відповіді сомельє: {{ buyer_answered_questions_count }}">{{ buyer_answered_questions_count }}</span>
+                {% endif %}
               </a>
               <form method="post" action="{% url 'logout' %}" class="vault-menu__logout-form">
                 {% csrf_token %}

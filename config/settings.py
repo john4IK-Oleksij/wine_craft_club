@@ -90,6 +90,7 @@ MIDDLEWARE: list[str] = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "config.middleware.ContentSecurityPolicyMiddleware",
 ]
 
 ROOT_URLCONF: str = "config.urls"
@@ -106,6 +107,7 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "orders.context_processors.cart_context",
+                "wines.context_processors.notifications_context",
             ],
         },
     },
@@ -211,7 +213,8 @@ SECURE_HSTS_SECONDS: int = 31536000 if not DEBUG else 0  # 365 днів на pro
 SECURE_HSTS_INCLUDE_SUBDOMAINS: bool = not DEBUG
 SECURE_HSTS_PRELOAD: bool = not DEBUG
 
-# SECURITY: Additional XSS и clickjacking headers
+# SECURITY: Additional XSS, nosniff, and clickjacking headers
+SECURE_CONTENT_TYPE_NOSNIFF: bool = True
 SECURE_BROWSER_XSS_FILTER: bool = True
 X_FRAME_OPTIONS: str = "DENY"
 
@@ -260,6 +263,14 @@ REST_FRAMEWORK: dict[str, Any] = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
     ),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "120/minute",
+        "user": "600/minute",
+    },
     "EXCEPTION_HANDLER": "config.exceptions.rfc9457_exception_handler",
 }
 
@@ -273,6 +284,53 @@ SIMPLE_JWT: dict[str, Any] = {
     "SIGNING_KEY": SECRET_KEY,
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
+
+# ==============================================================================
+# AUDIT & SECURITY LOGGING
+# ==============================================================================
+LOGGING: dict[str, Any] = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "[{asctime}] {levelname} [{name}:{lineno}] {message}",
+            "style": "{",
+        },
+        "simple": {
+            "format": "{levelname} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "loggers": {
+        "django.security": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "config": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "orders": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
+
 
 
 

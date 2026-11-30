@@ -148,13 +148,19 @@
 
           <div class="cart-summary__row">
             <span>Доступних пляшок:</span>
-            <strong>{{ cart.total_quantity }} шт.</strong>
+            <strong>{{ cart.available_quantity }} шт.</strong>
           </div>
 
           <div class="cart-summary__row cart-summary__row--total">
             <span>Загальна сума:</span>
             <span class="cart-summary__total-amount">&euro;{{ cart.total_price }}</span>
           </div>
+
+          {% if cart.has_suspended_items %}
+            <div class="cart-summary__blocked-notice" style="background: rgba(220, 53, 69, 0.15); border: 1px solid rgba(220, 53, 69, 0.4); border-radius: 6px; padding: 10px 12px; margin: 14px 0 6px 0; color: #ffb4b4; font-size: 0.85rem; line-height: 1.4;">
+              ⚠️ У кошику знаходяться заблоковані товари. Ці товари не включено до оплати.
+            </div>
+          {% endif %}
 
           <p class="cart-summary__shipping-note">
             📦 Доставка розраховується перевізником (Нова Пошта) при отриманні або самовивіз із бутіка безкоштовно.
@@ -169,7 +175,7 @@
               Оформлення заблоковано
             </button>
             <p class="cart-summary__blocked-help">
-              Будь ласка, видаліть заблоковані або відсутні товари для переходу до оформлення.
+              У вашому кошику немає доступних для покупки товарів.
             </p>
           {% endif %}
 

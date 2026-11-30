@@ -4,7 +4,12 @@ import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from .models import WineQuestion, WineStory
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
@@ -97,6 +102,10 @@ def _optimize_image_file(image_field: Any, max_dimension: int = 1600) -> None:
 
 class Wine(models.Model):
     """Модель крафтової пляшки вина авторського виробництва"""
+
+    if TYPE_CHECKING:
+        questions: RelatedManager[WineQuestion]
+        featured_stories: RelatedManager[WineStory]
 
     WINE_TYPES = (
         ("red", "Червоне сухе"),
@@ -244,7 +253,11 @@ class Wine(models.Model):
             clean_title = _transliterate(self.title)
             base_slug = slugify(clean_title) or "wine"
             short_uuid = str(self.public_id)[:8]
-            self.slug = f"{base_slug}-{self.year}-{short_uuid}"
+            year_str = str(self.year)
+            if base_slug.endswith(f"-{year_str}") or base_slug == year_str:
+                self.slug = f"{base_slug}-{short_uuid}"
+            else:
+                self.slug = f"{base_slug}-{year_str}-{short_uuid}"
         if self.image:
             _optimize_image_file(self.image)
         super().save(*args, **kwargs)
@@ -265,6 +278,9 @@ class StoryCategory(models.TextChoices):
 
 class WineStory(models.Model):
     """Експертні замітки та історії Головного Сомельє (Ітерація 4)"""
+
+    if TYPE_CHECKING:
+        def get_category_display(self) -> str: ...
 
     title = models.CharField(
         max_length=200,
@@ -393,21 +409,16 @@ class WineStory(models.Model):
 
             # 1. Підзаголовок Markdown (### ...) або h2 (## ...)
             m_h3 = re.match(r"^#{2,3}\s+(.+)$", block)
-            # 2. Вже оформлений HTML <h3> або <h2>
-            m_html_h = re.match(r"^<h[23][^>]*>(.+?)</h[23]>$", block, re.IGNORECASE)
-            # 3. Короткий окремий рядок без розділових знаків (підзаголовок)
+            # 2. Короткий окремий рядок без розділових знаків (підзаголовок)
             is_implicit_sub = (
                 len(block.splitlines()) == 1
                 and len(block) < 70
                 and not block.endswith((".", ",", ";", ":", "!", "?"))
-                and not block.startswith(("<", "http", "www"))
+                and not block.startswith(("<", "http", "www", "&"))
             )
 
             if m_h3:
                 h_text = escape(m_h3.group(1).strip())
-                html_blocks.append(f'<h3 class="story-article__subtitle">{h_text}</h3>')
-            elif m_html_h:
-                h_text = escape(m_html_h.group(1).strip())
                 html_blocks.append(f'<h3 class="story-article__subtitle">{h_text}</h3>')
             elif is_implicit_sub:
                 h_text = escape(block)

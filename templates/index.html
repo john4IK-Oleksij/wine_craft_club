@@ -73,7 +73,7 @@
   {% if wines %}
     <div class="vault-grid">
       {% for wine in wines %}
-        <article class="wine-card">
+        <article class="wine-card {% if wine.sommelier.profile.is_suspended %}wine-card--suspended{% endif %}">
           <div class="wine-card__main">
             <div class="wine-card__image-box">
               {% if wine.has_real_image %}
@@ -86,9 +86,13 @@
               {% endif %}
             </div>
             <div class="wine-card__top">
-              <a href="{{ wine.get_absolute_url }}" class="wine-card__title">
-                {{ wine.title }}
-              </a>
+              {% if wine.sommelier.profile.is_suspended %}
+                <span class="wine-card__title wine-card__title--suspended" title="Ліцензію виробника призупинено">{{ wine.title }}</span>
+              {% else %}
+                <a href="{{ wine.get_absolute_url }}" class="wine-card__title">
+                  {{ wine.title }}
+                </a>
+              {% endif %}
               <span class="wine-card__badge">{{ wine.year }}</span>
             </div>
 
@@ -129,21 +133,30 @@
             </div>
 
             <div class="wine-card__actions">
-              <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--secondary">
-                Паспорт вина
-              </a>
-              {% if not wine.sommelier.profile.is_suspended and wine.stock > 0 %}
-                <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" style="margin: 0;">
-                  {% csrf_token %}
-                  <input type="hidden" name="quantity" value="1">
-                  <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary" title="Швидко додати 1 пляшку до кошика">
-                    🛒 До кошика
-                  </button>
-                </form>
-              {% elif wine.sommelier.profile.is_suspended %}
-                <span class="vault-badge-suspended" style="font-size: 11px;">Заморожено</span>
+              {% if wine.sommelier.profile.is_suspended %}
+                <span class="vault-btn vault-btn--sm vault-btn--disabled" style="opacity: 0.5; pointer-events: none; cursor: not-allowed;">
+                  Паспорт вина
+                </span>
+                <span class="vault-badge-suspended" style="font-size: 11px; cursor: not-allowed;">Заморожено</span>
               {% else %}
-                <span class="vault-badge-out-of-stock" style="font-size: 11px;">Розпродано</span>
+                <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--secondary">
+                  Паспорт вина
+                </a>
+                {% if wine.pk in cart_wine_ids %}
+                  <a href="{% url 'cart' %}" class="vault-btn vault-btn--sm vault-btn--in-cart" style="background: rgba(212,175,55,0.25); border: 1px solid #d4af37; color: #d4af37;" title="Цей вінтаж уже у вашому кошику">
+                    ✓ У кошику
+                  </a>
+                {% elif wine.stock > 0 %}
+                  <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" style="margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="quantity" value="1">
+                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary" title="Швидко додати 1 пляшку до кошика">
+                      🛒 До кошика
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="vault-badge-out-of-stock" style="font-size: 11px;">Розпродано</span>
+                {% endif %}
               {% endif %}
             </div>
           </div>

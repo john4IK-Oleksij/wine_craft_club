@@ -25,10 +25,11 @@ def send_vault_email(
     template_name: str,
     context: dict[str, Any],
     attachments: list[tuple[str, bytes, str]] | None = None,
+    max_retries: int = 3,
 ) -> bool:
     """
     Базова службова функція відправки брендованих HTML-листів маркетплейсу.
-    Підтримує прикріплення вкладень (PDF-паспортів) та fallback на чистий текст.
+    Підтримує механізм повторних спроб (retry), прикріплення вкладень (PDF) та fallback на текст.
     """
     cleaned_recipients = [r.strip() for r in recipient_list if r and r.strip()]
     if not cleaned_recipients:
@@ -60,14 +61,35 @@ def send_vault_email(
             for filename, content, mimetype in attachments:
                 msg.attach(filename, content, mimetype)
 
-        msg.send(fail_silently=False)
-        logger.info("Успішно надіслано email '%s' на %s", sanitized_subject, cleaned_recipients)
-        return True
+        for attempt in range(1, max_retries + 1):
+            try:
+                msg.send(fail_silently=False)
+                logger.info(
+                    "Успішно надіслано email '%s' на %s (спроба %d/%d)",
+                    sanitized_subject,
+                    cleaned_recipients,
+                    attempt,
+                    max_retries,
+                )
+                return True
+            except Exception as send_err:
+                if attempt < max_retries:
+                    logger.warning(
+                        "Помилка відправки email '%s' (спроба %d/%d): %s. Повторна спроба...",
+                        sanitized_subject,
+                        attempt,
+                        max_retries,
+                        send_err,
+                    )
+                else:
+                    raise send_err
+        return False
     except Exception as exc:
         logger.error(
-            "Помилка при відправці email '%s' на %s: %s",
+            "Остаточна помилка при відправці email '%s' на %s після %d спроб: %s",
             sanitized_subject,
             cleaned_recipients,
+            max_retries,
             exc,
         )
         return False

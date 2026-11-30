@@ -7,6 +7,7 @@ function stepCartQty(inputId, delta, formId) {
     var min = parseInt(input.min, 10) || 1;
     var newVal = val + delta;
     if (newVal >= min && newVal <= max) {
+      sessionStorage.setItem("cart_scroll_pos", window.scrollY);
       input.value = newVal;
       form.submit();
     }
@@ -14,6 +15,19 @@ function stepCartQty(inputId, delta, formId) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
+  // Відновлення позиції прокрутки у кошику після зміни кількості/видалення
+  var savedScrollPos = sessionStorage.getItem("cart_scroll_pos");
+  if (savedScrollPos !== null) {
+    window.scrollTo(0, parseInt(savedScrollPos, 10));
+    sessionStorage.removeItem("cart_scroll_pos");
+  }
+
+  document.querySelectorAll(".cart-item__remove-form").forEach(function (f) {
+    f.addEventListener("submit", function () {
+      sessionStorage.setItem("cart_scroll_pos", window.scrollY);
+    });
+  });
+
   var toggleBtn = document.getElementById("vault-burger-toggle");
   var navMenu = document.getElementById("vault-nav-menu");
 

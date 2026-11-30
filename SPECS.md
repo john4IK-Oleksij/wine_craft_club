@@ -1,8 +1,9 @@
 # 📜 SPECS: Wine Vault — Елітний маркетплейс авторських вин та винний клуб
-> **Технічна специфікація фінального проєкту (Final-DZ_24)**  
-> **Статус:** Комерційний стандарт (чистий проєкт для здачі замовнику)  
+> **Технічна специфікація фінального проєкту (Final-DZ_24) — ВЕРСІЯ 2.0 (HARDENED)**  
+> **Статус:** Комерційний стандарт (чистий проєкт для здачі замовнику з посиленням безпеки)  
 > **Стек:** Python 3.12+, Django 5.2/6.1, DRF, ReportLab Platypus, uv, Ruff, PostgreSQL (Railway) + Railway Volume.  
-> **Поштовий транспорт:** Реальний Gmail SMTP (`smtp.gmail.com`).
+> **Поштовий транспорт:** Реальний Gmail SMTP (`smtp.gmail.com`).  
+> **Цілі безпеки:** OWASP Top 10 (2024) compliance, IDOR/BOLA mitigation, GDPR-ready, JWT hardening, XSS prevention.
 
 ---
 
@@ -206,7 +207,139 @@ DEFAULT_FROM_EMAIL = f"Wine Vault <{os.getenv('EMAIL_HOST_USER')}>"
 
 ---
 
-## 6. Безпека, Конфіденційність (GDPR) та Видалення акаунта
+## 7. 🔐 Посилення Безпеки та Захист від Атак (HARDENED SECURITY v2.0)
+
+### 7.1. Управління Секретами (Zero Hardcoded Credentials)
+* **Secret Key Management:**
+  * `SECRET_KEY` НЕ ПОВИННА бути у файлах коду чи `.env` файлах, що закомічені в git
+  * На локалі: `SECRET_KEY` генерується один раз у `.env.local` (`.gitignore` це файл)
+  * На Railway: `SECRET_KEY` ОБОВ'ЯЗКОВО встановлюється у змінних оточення Railway Dashboard
+  * Альтернатива: використовувати `django-environ` з бросанням `ImproperlyConfigured` якщо SECRET_KEY не знайдена
+  ```python
+  SECRET_KEY = env.str("SECRET_KEY")  # Бросить помилку, якщо не є
+  # Ніякого fallback, ніякого дефолту!
+  ```
+
+### 7.2. DEBUG Mode Hardening
+* **Production-Safe Defaults:**
+  * `DEBUG = False` на Railway (дефолт!)
+  * Явно встановити `DJANGO_DEBUG=True` лише в `.env.local` для локальної розробки
+  * Аудит: `DEBUG` ніколи не має бути `True` на продакшні, скинути на `False` як точку захисту
+  ```python
+  DEBUG = env.bool("DJANGO_DEBUG", default=False)  # ✅ Дефолт = False!
+  ```
+
+### 7.3. IDOR / BOLA Защита
+* **Всі Views з об'єктами повинні мати авторизацію:**
+  * `DetailView` для замовлень, досьє сомельє, історії — ОБОВ'ЯЗКОВО `LoginRequiredMixin`
+  * `get_queryset()` ВСІХ наслідків `ListView` ОБОВ'ЯЗКОВО фільтрує за поточним користувачем
+  * `get_object()` у `DetailView` ОБОВ'ЯЗКОВО перевіряє `request.user == obj.owner` (або `is_staff`)
+  ```python
+  class OrderDetailView(LoginRequiredMixin, DetailView):
+      def get_queryset(self):
+          return Order.objects.filter(user=self.request.user)
+  ```
+  * API ViewSets: `IsOwnerOrStaff` перпроверка на `has_object_permission()`
+  * Soft Lock для сомельє: заборонити модифікацію своєї ж суспензії (self-protection)
+
+### 7.4. XSS Prevention (Output Escaping)
+* **Обов'язкові практики:**
+  * Всі user-provided дані у шаблонах автоматично екрануються Django ({{ variable }})
+  * В Python коді для HTML construction: використовувати `escape()` перед `mark_safe()`
+  * У `WineStory.formatted_content`: замість регулярних виразів + `mark_safe()`, використовувати `django.utils.html.conditional_escape()` або biblioteca для markdown
+  * JSON responses: користуватися `JsonResponse()` (захищена від XSS за замовчуванням)
+  ```python
+  # ❌ Небезпечно:
+  html = f"<p>{user_text}</p>"
+  return mark_safe(html)
+  
+  # ✅ Безпечно:
+  from django.utils.html import escape
+  safe_text = escape(user_text)
+  return mark_safe(f"<p>{safe_text}</p>")
+  ```
+
+### 7.5. Race Condition Protection (Stock Management)
+* **Атомарні операції для складу:**
+  * `AddToCartView`: Перевірка `wine.stock > 0` повинна бути ВСЕРЕДИНІ транзакції, не до неї
+  * `CheckoutView`: Використовувати `SELECT FOR UPDATE` перед списанням:
+  ```python
+  with transaction.atomic():
+      wine = Wine.objects.select_for_update().get(pk=wine_id)
+      if wine.stock >= quantity:
+          wine.stock = F('stock') - quantity
+          wine.save()
+  ```
+  * `CartItem.quantity` ніколи не може перевищувати залишок на момент checkout'у (повторна перевірка)
+
+### 7.6. Email Header Injection Prevention
+* **Обов'язково використовувати `clean_email_subject()`:**
+  ```python
+  def clean_email_subject(subject: str) -> str:
+      return " ".join(subject.replace("\r", " ").replace("\n", " ").split()).strip()
+  ```
+* **Всі емейли отримувачів валідувати:**
+  ```python
+  from django.core.exceptions import ValidationError
+  from django.core.validators import validate_email
+  
+  for recipient in recipient_list:
+      validate_email(recipient)
+  ```
+
+### 7.7. JWT/API Security
+* **Token Management:**
+  * JWT Access tokens: 15 хвилин TTL
+  * JWT Refresh tokens: 7 днів TTL (зберігаються у BlackList при logout)
+  * Всі API endpoints повинні перевіряти токени через `IsAuthenticated` перпроверка
+  * Password changes / Profile updates: зновуinvalidate токени через `tokens_valid_from` (Ітерація 2)
+  ```python
+  class ChangePasswordView(APIView):
+      def post(self, request):
+          user.profile.tokens_valid_from = now_utc  # Миттєвий logout
+          user.profile.save()
+          return Response({"detail": "Password changed, re-login required"})
+  ```
+
+### 7.8. Logging & Monitoring (Security Audit Trail)
+* **Обов'язкова логізація:**
+  * Усі невдалі спроби авторизації: `logger.warning(f"Failed login attempt for {username}")`
+  * Усі IDOR/BOLA спроби: `logger.error(f"Unauthorized access attempt: user {user.id} tried to access {obj_type} {obj_id}")`
+  * Усі модерації (Soft Lock): `logger.info(f"Suspended sommelier {somm_id} by {admin_id}: reason={reason}")`
+  * Усі видалення акаунтів: `logger.info(f"User {user.id} deleted profile, anonymized to {anonymized_username}")`
+  * Email failures: `logger.error(f"Email send failed: subject={subject}, recipients={recipients}, error={error}")`
+
+### 7.9. Email Delivery Reliability
+* **Retry Mechanism for Email:**
+  * Email failures НЕ мають пропадати без логу
+  * Використовувати Celery або встроєне рішення для retry:
+  ```python
+  from django.core.mail import EmailMessage
+  
+  def send_with_retry(email_message, max_retries=3):
+      for attempt in range(max_retries):
+          try:
+              email_message.send()
+              logger.info(f"Email sent successfully to {email_message.to}")
+              return True
+          except Exception as e:
+              logger.warning(f"Email retry {attempt+1}/{max_retries} failed: {e}")
+      logger.error(f"Email delivery failed after {max_retries} attempts")
+      return False
+  ```
+
+### 7.10. API Documentation & Rate Limiting
+* **API Specification:**
+  * REST endpoints задокументовані через Swagger/OpenAPI (drf-spectacular)
+  * Версіонування API: `/api/v1/` (future-proof для v2)
+  * Error responses: RFC 9457 Problem Details format (вже реалізовано, посилити)
+* **Rate Limiting (Optional but Recommended):**
+  * `django-ratelimit` або встроєна DRF throttling на API endpoints
+  * Захист від брутфорс атак: Max 5 login attempts за 5 хвилин
+
+---
+
+## 6. GDPR & Видалення акаунта
 
 * **Видалення профілю покупцем:**
   * Кнопка в особистому кабінеті покупця: *«Видалити мій профіль»*.
