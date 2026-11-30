@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR: Path = Path(__file__).resolve().parent.parent
@@ -28,11 +30,14 @@ if env_file.exists():
                     _k, _v = _line.split("=", 1)
                     os.environ.setdefault(_k.strip(), _v.strip())
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY: str = os.getenv(
-    "SECRET_KEY",
-    "django-insecure-w&ivi0kgt5g4@&g+7g&0qk8(*$-le_092j_ur918*7k!0aw6qg",
-)
+# SECURITY: Secret key is loaded strictly from environment in production
+_secret_key = os.getenv("SECRET_KEY", "").strip()
+if not _secret_key:
+    if os.getenv("DJANGO_DEBUG", "True").lower() not in ("true", "1"):
+        raise ImproperlyConfigured("SECRET_KEY environment variable is required in production!")
+    _secret_key = get_random_secret_key()
+
+SECRET_KEY: str = _secret_key
 
 # DEBUG is True locally, but can be set to False via DJANGO_DEBUG=False on Railway
 DEBUG: bool = os.getenv("DJANGO_DEBUG", "True").lower() in ("true", "1")

@@ -97,10 +97,11 @@ class WineCreateView(ActiveSommelierRequiredMixin, generic.CreateView):
     form_class = WineForm
     template_name = "wines/wine_form.html"
 
-    def form_valid(self, form: BaseModelForm[Wine]) -> HttpResponse:
+    def form_valid(self, form: BaseModelForm[Any]) -> HttpResponse:
         # Безпека: автор-сомельє призначається строго сервером з сесії
-        form.instance.sommelier = cast(User, self.request.user)
-        return super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
+        wine = cast(Wine, form.instance)
+        wine.sommelier = cast(User, self.request.user)
+        return super().form_valid(form)
 
 
 class WineUpdateView(ActiveSommelierRequiredMixin, generic.UpdateView):
@@ -322,13 +323,14 @@ class WineStoryCreateView(ChiefSommelierRequiredMixin, generic.CreateView):
     form_class = WineStoryForm
     template_name = "stories/story_form.html"
 
-    def form_valid(self, form: BaseModelForm[WineStory]) -> HttpResponse:
-        form.instance.author = cast(User, self.request.user)
+    def form_valid(self, form: BaseModelForm[Any]) -> HttpResponse:
+        story = cast(WineStory, form.instance)
+        story.author = cast(User, self.request.user)
         messages.success(
             self.request,
-            f"Статтю «{form.instance.title}» успішно додано до реєстру винних історій!",
+            f"Статтю «{story.title}» успішно додано до реєстру винних історій!",
         )
-        return super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
+        return super().form_valid(form)
 
 
 class WineStoryUpdateView(ChiefSommelierRequiredMixin, generic.UpdateView):
@@ -346,12 +348,13 @@ class WineStoryUpdateView(ChiefSommelierRequiredMixin, generic.UpdateView):
             return WineStory.objects.all()
         return WineStory.objects.filter(author=user)
 
-    def form_valid(self, form: BaseModelForm[WineStory]) -> HttpResponse:
+    def form_valid(self, form: BaseModelForm[Any]) -> HttpResponse:
+        story = cast(WineStory, form.instance)
         messages.success(
             self.request,
-            f"Зміни до статті «{form.instance.title}» збережено.",
+            f"Зміни до статті «{story.title}» збережено.",
         )
-        return super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
+        return super().form_valid(form)
 
 
 class WineStoryDeleteView(ChiefSommelierRequiredMixin, generic.DeleteView):

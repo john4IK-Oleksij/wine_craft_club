@@ -8,7 +8,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
 from django.db import transaction
-from django.db.models import F
+from django.db.models import F, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views import View
@@ -189,14 +189,14 @@ class CheckoutView(View):
             return redirect("cart")
 
         initial_data: dict[str, Any] = {}
-        if request.user.is_authenticated:
-            user = request.user
+        if request.user.is_authenticated and isinstance(request.user, User):
+            user: User = request.user
             profile = getattr(user, "profile", None)
             full_name = f"{user.first_name} {user.last_name}".strip()
             initial_data = {
                 "buyer_name": full_name or user.username,
                 "buyer_email": user.email,
-                "buyer_phone": profile.phone if profile else "",
+                "buyer_phone": getattr(profile, "phone", "") if profile else "",
             }
 
         form = CheckoutForm(initial=initial_data)
@@ -215,7 +215,7 @@ class CheckoutView(View):
 
         form = CheckoutForm(request.POST)
         if not form.is_valid():
-            context = {
+            context: dict[str, Any] = {
                 "form": form,
                 "cart": cart,
                 "items": cart.items.select_related("wine"),
@@ -225,14 +225,14 @@ class CheckoutView(View):
         # Атомарна транзакція захисту складу від перепродажу (Concurrency Lock)
         try:
             with transaction.atomic():
-                order: Order = form.save(commit=False)
-                if request.user.is_authenticated:
-                    order.user = cast(User, request.user)
+                order = cast(Order, form.save(commit=False))
+                if request.user.is_authenticated and isinstance(request.user, User):
+                    order.user = request.user
                 order.total_price = cart.total_price
                 order.save()
 
                 cart_items = list(cart.items.select_related("wine"))
-                wine_ids = [item.wine_id for item in cart_items]
+                wine_ids: list[int] = [item.wine.pk for item in cart_items]
 
                 # Блокуємо записи у базі даних (SELECT FOR UPDATE)
                 locked_wines = {
@@ -241,7 +241,7 @@ class CheckoutView(View):
                 }
 
                 for item in cart_items:
-                    locked_wine = locked_wines.get(item.wine_id)
+                    locked_wine = locked_wines.get(item.wine.pk)
                     if not locked_wine or locked_wine.stock < item.quantity:
                         raise ValueError(
                             f"На жаль, залишку для «{item.wine.title}» недостатньо на складі!"
@@ -313,7 +313,8 @@ class OrderPassportPDFView(View):
         order = get_object_or_404(Order, public_id=public_id)
 
         # Перевірка прав доступу: власник замовлення, адміністратор або Метр
-        if order.user and order.user != request.user and not request.user.is_staff:
+        is_staff = bool(getattr(request.user, "is_staff", False))
+        if order.user and order.user != request.user and not is_staff:
             messages.error(request, "У вас немає прав для завантаження паспорта цього замовлення.")
             return redirect("index")
 
@@ -324,7 +325,7 @@ class OrderPassportPDFView(View):
         return response
 
 
-class OrderDetailView(DetailView):
+class OrderDetailView(LoginRequiredMixin, DetailView):
     """Детальний перегляд та онлайн-трекінг статусу замовлення (Ітерація 7.5)"""
 
     model = Order
@@ -333,9 +334,18 @@ class OrderDetailView(DetailView):
     slug_field = "public_id"
     slug_url_kwarg = "public_id"
 
+    def get_queryset(self) -> QuerySet[Order]:
+        """Захист IDOR: персонал бачить усі замовлення, покупець — лише свої"""
+        is_staff = bool(getattr(self.request.user, "is_staff", False))
+        is_super = bool(getattr(self.request.user, "is_superuser", False))
+        if is_staff or is_super:
+            return Order.objects.all()
+        return Order.objects.filter(user=self.request.user)
+
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
-        context["order_items"] = self.object.items.select_related("wine")
+        order = cast(Order, context["order"])
+        context["order_items"] = order.items.select_related("wine")
         return context
 
 
@@ -347,7 +357,7 @@ class OrderListView(LoginRequiredMixin, ListView):
     context_object_name = "orders"
     paginate_by = 10
 
-    def get_queryset(self) -> Any:
+    def get_queryset(self) -> QuerySet[Order]:
         return (
             Order.objects.filter(user=self.request.user)
             .prefetch_related("items")

@@ -2,11 +2,17 @@ from __future__ import annotations
 
 import uuid
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from django.contrib.auth import get_user_model
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.urls import reverse
+
+from wines.models import Wine
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
 
 User = get_user_model()
 
@@ -50,6 +56,9 @@ class Cart(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Створено")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Оновлено")
+
+    if TYPE_CHECKING:
+        items: RelatedManager[CartItem]
 
     class Meta:
         verbose_name = "Кошик"
@@ -107,7 +116,7 @@ class CartItem(models.Model):
         verbose_name="Кошик",
     )
     wine = models.ForeignKey(
-        "wines.Wine",
+        Wine,
         on_delete=models.CASCADE,
         related_name="cart_items",
         verbose_name="Пляшка вина",
@@ -229,6 +238,9 @@ class Order(models.Model):
         verbose_name="Час оновлення",
     )
 
+    if TYPE_CHECKING:
+        items: RelatedManager[OrderItem]
+
     class Meta:
         verbose_name = "Замовлення"
         verbose_name_plural = "Замовлення"
@@ -251,7 +263,7 @@ class OrderItem(models.Model):
         verbose_name="Замовлення",
     )
     wine = models.ForeignKey(
-        "wines.Wine",
+        Wine,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,

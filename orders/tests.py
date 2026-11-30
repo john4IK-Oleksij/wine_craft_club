@@ -185,13 +185,18 @@ class CartAndOrderTests(TestCase):
             total_price=Decimal("1200.00"),
         )
 
+        # Захист IDOR: неавторизований доступ перенаправляє на login
+        anon_response = self.client.get(order.get_absolute_url())
+        self.assertEqual(anon_response.status_code, 302)
+
+        # Авторизований покупець успішно переглядає власне замовлення
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
         response = self.client.get(order.get_absolute_url())
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "20450987654321")
         self.assertContains(response, "Передано в доставку")
 
         # Перевірка сторінки списку замовлень покупця
-        self.client.login(username="buyer_oleksiy", password="testpassword123")
         list_response = self.client.get(reverse("order-list"))
         self.assertEqual(list_response.status_code, 200)
         self.assertContains(list_response, f"Замовлення #{order.pk}")

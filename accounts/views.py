@@ -22,7 +22,7 @@ from config.emails import (
 )
 
 from .forms import ChiefInquiryForm, MaitreResolutionForm, VaultUserCreationForm
-from .models import ChiefInquiry, InquiryStatus, SommelierProfile
+from .models import ChiefInquiry, InquiryStatus, Role, SommelierProfile
 
 
 class SignUpView(CreateView):
@@ -31,8 +31,8 @@ class SignUpView(CreateView):
     form_class = VaultUserCreationForm
     template_name = "registration/signup.html"
 
-    def form_valid(self, form: VaultUserCreationForm) -> HttpResponse:
-        user = form.save()
+    def form_valid(self, form: BaseModelForm[Any]) -> HttpResponse:
+        user = cast(User, form.save())
         login(self.request, user)
         profile = getattr(user, "profile", None)
         if profile and profile.is_sommelier:
@@ -112,9 +112,9 @@ class ChiefInquiryCreateView(LoginRequiredMixin, CreateView):
 
     def form_valid(self, form: BaseModelForm[ChiefInquiry]) -> HttpResponse:
         form.instance.sommelier = cast(User, self.request.user)
-        response = super().form_valid(form)  # pyright: ignore[reportUnknownMemberType]
-        if hasattr(self, "object") and self.object:
-            notify_maitre_new_inquiry(self.object)
+        inquiry = cast(ChiefInquiry, form.instance)
+        response = super().form_valid(form)
+        notify_maitre_new_inquiry(inquiry)
         messages.success(
             self.request,
             "Вашу апеляцію передано на особистий розгляд Головного Сомельє. "
@@ -187,7 +187,20 @@ class MaitreInquiryResolutionView(LoginRequiredMixin, View):
             messages.error(request, "Дія доступна виключно для Головного Сомельє.")
             return redirect("profile")
 
-        inquiry = get_object_or_404(ChiefInquiry, pk=pk)
+        inquiry = get_object_or_404(
+            ChiefInquiry.objects.select_related("sommelier", "sommelier__profile"),
+            pk=pk,
+            status=InquiryStatus.PENDING,
+        )
+
+        if inquiry.sommelier == user:
+            messages.error(request, "Метр не може розглядати власну апеляцію.")
+            return redirect("maitre-dashboard")
+
+        if not inquiry.sommelier.is_active:
+            messages.error(request, "Неможливо розглянути апеляцію деактивованого акаунта.")
+            return redirect("maitre-dashboard")
+
         form = MaitreResolutionForm(request.POST)
 
         if form.is_valid():
@@ -235,10 +248,27 @@ class MaitreReinstateSommelierView(LoginRequiredMixin, View):
             messages.error(request, "Дія доступна виключно для Головного Сомельє.")
             return redirect("profile")
 
-        somm_profile = get_object_or_404(SommelierProfile, pk=pk)
+        somm_profile = get_object_or_404(
+            SommelierProfile.objects.select_related("user"),
+            pk=pk,
+            role=Role.SOMMELIER,
+            is_suspended=True,
+        )
+
+        if (
+            somm_profile.user == user
+            or somm_profile.user.is_superuser
+            or somm_profile.is_chief_sommelier
+        ):
+            messages.error(
+                request,
+                "Адміністратор або Метр не може змінювати статус власного або вищого профілю.",
+            )
+            return redirect("maitre-dashboard")
+
         somm_profile.is_suspended = False
         somm_profile.suspension_reason = ""
-        somm_profile.save()
+        somm_profile.save(update_fields=["is_suspended", "suspension_reason"])
 
         messages.success(
             request,
@@ -258,7 +288,11 @@ class MaitreToggleSommelierSuspensionView(LoginRequiredMixin, View):
             messages.error(request, "Дія доступна виключно для Головного Сомельє / Куратора.")
             return redirect("profile")
 
-        somm_profile = get_object_or_404(SommelierProfile, pk=pk)
+        somm_profile = get_object_or_404(
+            SommelierProfile.objects.select_related("user"),
+            pk=pk,
+            role=Role.SOMMELIER,
+        )
         next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
 
         if (
@@ -304,16 +338,24 @@ class DeleteAccountView(LoginRequiredMixin, View):
     template_name = "accounts/delete_confirm.html"
 
     def get(self, request: HttpRequest) -> HttpResponse:
-        if request.user.is_superuser or request.user.is_staff:
+        if (
+            not isinstance(request.user, User)
+            or request.user.is_superuser
+            or request.user.is_staff
+        ):
             messages.error(request, "Акаунти адміністраторів не підлягають самовидаленню.")
             return redirect("profile")
         return render(request, self.template_name)
 
     def post(self, request: HttpRequest) -> HttpResponse:
-        if request.user.is_superuser or request.user.is_staff:
+        if (
+            not isinstance(request.user, User)
+            or request.user.is_superuser
+            or request.user.is_staff
+        ):
             messages.error(request, "Акаунти адміністраторів не підлягають самовидаленню.")
             return redirect("profile")
-        user = request.user
+        user: User = request.user
         random_suffix = uuid.uuid4().hex[:8]
 
         # Анонімізація даних згідно з GDPR
