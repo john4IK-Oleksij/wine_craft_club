@@ -7,7 +7,7 @@
   <title>{% block title %}WINE VAULT - Винний Склеп Авторських Вин{% endblock %}</title>
   
   <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}?v=4" class="vault-favicon">
-  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=14" class="vault-stylesheet">
+  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=15" class="vault-stylesheet">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="vault-body {% block body_class %}{% endblock %}">
@@ -77,12 +77,6 @@
                 <a href="{% url 'cellar-overview' %}" class="vault-menu__link vault-menu__link--curator {% if request.resolver_match.url_name == 'cellar-overview' %}vault-menu__link--active{% endif %}">
                   Куратор
                 </a>
-              </li>
-            {% endif %}
-
-            {% if not user.profile.is_sommelier %}
-              <li class="vault-menu__item">
-                <a href="{% url 'order-list' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'order-list' or 'orders' in request.path %}vault-menu__link--active{% endif %}">Мої замовлення</a>
               </li>
             {% endif %}
 

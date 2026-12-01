@@ -114,6 +114,15 @@ class ProfileView(LoginRequiredMixin, TemplateView):
         context["my_questions"] = my_questions
         context["unread_answer_ids"] = unread_answer_ids
 
+        # Історія власних замовлень користувача (для всіх ролей: покупець, сомельє, Метр, адмін)
+        from orders.models import Order
+
+        context["user_orders"] = (
+            Order.objects.filter(user=user)
+            .prefetch_related("items")
+            .order_by("-created_at")[:15]
+        )
+
         # Для Головного Сомельє та Адміна: статистика черги апеляцій
         is_super = bool(getattr(user, "is_superuser", False))
         if is_super or (profile and profile.is_chief_sommelier):

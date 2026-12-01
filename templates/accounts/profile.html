@@ -77,6 +77,87 @@
       {% endif %}
     </div>
 
+    <!-- Мої замовлення (для покупця, сомельє, Метра та адміна — список із розгортанням у деталі) -->
+    <div class="vault-profile__section" id="my-orders">
+      <div class="profile-orders__header">
+        <h3 class="vault-profile__section-title">Мої замовлення</h3>
+        {% if user_orders %}
+          <a href="{% url 'order-list' %}" class="profile-orders__all-link">Усі замовлення &rarr;</a>
+        {% endif %}
+      </div>
+
+      {% if user_orders %}
+        <div class="profile-orders-list">
+          {% for order in user_orders %}
+            <details class="profile-order-card">
+              <summary class="profile-order-card__row">
+                <span class="profile-order-card__id">Замовлення #{{ order.pk }}</span>
+                <span class="profile-order-card__date">{{ order.created_at|date:"d.m.Y, H:i" }}</span>
+                <span class="order-status-badge order-status-badge--{{ order.status }}">
+                  {{ order.get_status_display }}
+                </span>
+                <span class="profile-order-card__total">&euro;{{ order.total_price }}</span>
+                <span class="profile-order-card__chevron" aria-hidden="true">▾</span>
+              </summary>
+
+              <div class="profile-order-card__details">
+                <div class="profile-order-card__meta-grid">
+                  <div class="profile-order-card__meta-item">
+                    <span class="profile-order-card__meta-label">Доставка:</span>
+                    <span class="profile-order-card__meta-val">{{ order.get_delivery_method_display }}</span>
+                  </div>
+                  <div class="profile-order-card__meta-item">
+                    <span class="profile-order-card__meta-label">Адреса:</span>
+                    <span class="profile-order-card__meta-val">{{ order.city }}, {{ order.destination }}</span>
+                  </div>
+                  <div class="profile-order-card__meta-item">
+                    <span class="profile-order-card__meta-label">Отримувач:</span>
+                    <span class="profile-order-card__meta-val">{{ order.buyer_name }} ({{ order.buyer_phone }})</span>
+                  </div>
+                  <div class="profile-order-card__meta-item">
+                    <span class="profile-order-card__meta-label">Номер ТТН:</span>
+                    <span class="profile-order-card__meta-val">
+                      {% if order.tracking_number %}
+                        <strong>{{ order.tracking_number }}</strong>
+                      {% else %}
+                        Очікується після відправки
+                      {% endif %}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="profile-order-card__items">
+                  {% for item in order.items.all %}
+                    <div class="profile-order-card__bottle">
+                      <div class="profile-order-card__bottle-info">
+                        <strong class="profile-order-card__bottle-title">{{ item.wine_title }}</strong>
+                        <span class="profile-order-card__bottle-winery">{{ item.winery_name }}</span>
+                      </div>
+                      <span class="profile-order-card__bottle-qty">{{ item.quantity }} шт. &times; &euro;{{ item.unit_price }}</span>
+                      <strong class="profile-order-card__bottle-sub">&euro;{{ item.subtotal }}</strong>
+                    </div>
+                  {% endfor %}
+                </div>
+
+                <div class="profile-order-card__actions">
+                  <a href="{% url 'order-passport-pdf' public_id=order.public_id %}" class="vault-btn vault-btn--sm vault-btn--primary">
+                    📄 Винний паспорт (PDF)
+                  </a>
+                  <a href="{{ order.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--secondary">
+                    Відкрити повний чек &rarr;
+                  </a>
+                </div>
+              </div>
+            </details>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="profile-orders__empty">
+          У вас ще немає оформлених замовлень.
+        </p>
+      {% endif %}
+    </div>
+
     <!-- Список апеляцій сомельє до Метра (Ітерація 5.2) -->
     {% if inquiries %}
       <div class="vault-profile__section">
