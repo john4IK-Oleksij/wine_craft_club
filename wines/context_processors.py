@@ -4,35 +4,57 @@ from typing import Any
 
 from django.http import HttpRequest
 
+from accounts.models import ChiefInquiry, InquiryStatus
+
 from .models import WineQuestion
 
 
 def notifications_context(request: HttpRequest) -> dict[str, Any]:
-    """Глобальний контекст-процесор лічильників повідомлень для сомельє та покупців"""
+    """Глобальний контекст-процесор лічильників сповіщень у шапці сайту"""
     if not request.user.is_authenticated:
         return {
+            "user_notifications_count": 0,
+            "maitre_moderation_count": 0,
             "sommelier_pending_questions_count": 0,
             "buyer_answered_questions_count": 0,
         }
 
     user = request.user
     profile = getattr(user, "profile", None)
+    is_super = bool(getattr(user, "is_superuser", False))
 
-    sommelier_count = 0
+    sommelier_questions = 0
+    sommelier_appeal_updates = 0
     if profile and profile.is_sommelier:
-        sommelier_count = WineQuestion.objects.filter(
+        sommelier_questions = WineQuestion.objects.filter(
             wine__sommelier=user,
             is_answered=False,
         ).count()
+        sommelier_appeal_updates = ChiefInquiry.objects.filter(
+            sommelier=user,
+            status__in=[InquiryStatus.RESOLVED, InquiryStatus.REJECTED],
+            is_read_by_sommelier=False,
+        ).count()
 
-    buyer_count = 0
-    if profile and not profile.is_sommelier:
-        buyer_count = WineQuestion.objects.filter(
-            sender=user,
-            is_answered=True,
+    buyer_answers = WineQuestion.objects.filter(
+        sender=user,
+        is_answered=True,
+        is_read_by_buyer=False,
+    ).count()
+
+    user_notifications_count = (
+        sommelier_questions + sommelier_appeal_updates + buyer_answers
+    )
+
+    maitre_moderation_count = 0
+    if is_super or (profile and profile.is_chief_sommelier):
+        maitre_moderation_count = ChiefInquiry.objects.filter(
+            status__in=[InquiryStatus.PENDING, InquiryStatus.UNDER_REVIEW],
         ).count()
 
     return {
-        "sommelier_pending_questions_count": sommelier_count,
-        "buyer_answered_questions_count": buyer_count,
+        "user_notifications_count": user_notifications_count,
+        "maitre_moderation_count": maitre_moderation_count,
+        "sommelier_pending_questions_count": sommelier_questions,
+        "buyer_answered_questions_count": buyer_answers,
     }

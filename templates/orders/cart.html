@@ -16,12 +16,24 @@
   {% if items %}
     {% if has_suspended_items %}
       <div class="vault-alert vault-alert--warning" style="margin-bottom: 24px;">
-        <span class="vault-alert__icon">⚠️</span>
+        <span class="vault-alert__icon">⏳</span>
         <div class="vault-alert__content">
-          <strong>Увага! У вашому кошику є заблоковані позиції.</strong>
+          <strong>У вашому кошику є тимчасово недоступні позиції.</strong>
           <p style="margin: 4px 0 0 0;">
-            Ліцензію деяких сомельє тимчасово призупинено регламентом Метра (Soft Lock). 
-            Ці пляшки не можна оформити до зняття обмежень. Видаліть їх або дочекайтеся розблокування для завершення замовлення.
+            Окремі вінтажі зараз чекають на дегустацію та тимчасово недоступні для замовлення.
+            Їх не включено до суми оплати — ви можете оформити доступні пляшки зараз або зачекати оновлення.
+          </p>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if has_own_wine_items %}
+      <div class="vault-alert vault-alert--warning" style="margin-bottom: 24px;">
+        <span class="vault-alert__icon">ℹ️</span>
+        <div class="vault-alert__content">
+          <strong>У кошику виявлено власні лоти.</strong>
+          <p style="margin: 4px 0 0 0;">
+            Покупка власних вин недоступна та виключена із суми оплати. Ви можете видалити ці позиції з кошика.
           </p>
         </div>
       </div>
@@ -44,7 +56,7 @@
       <!-- Список позицій -->
       <div class="cart-items">
         {% for item in items %}
-          <div class="cart-item {% if item.is_sommelier_suspended %}cart-item--suspended{% elif item.is_out_of_stock %}cart-item--out-of-stock{% endif %}">
+          <div class="cart-item {% if item.is_sommelier_suspended or item.is_own_wine %}cart-item--suspended{% elif item.is_out_of_stock %}cart-item--out-of-stock{% endif %}">
             <div class="cart-item__img-wrap">
               {% if item.wine.has_real_image %}
                 <img src="{{ item.wine.get_image_url }}" alt="{{ item.wine.title }}" class="cart-item__img" loading="lazy">
@@ -67,14 +79,20 @@
 
               <div class="cart-item__sommelier">
                 Автор-сомельє: <strong>{{ item.wine.sommelier.username }}</strong>
-                {% if item.is_sommelier_suspended %}
-                  <span class="vault-badge-suspended">Ліцензію заморожено</span>
+                {% if item.is_own_wine %}
+                  <span class="vault-badge-suspended">Ваш лот</span>
+                {% elif item.is_sommelier_suspended %}
+                  <span class="vault-badge-suspended">Чекає на дегустацію</span>
                 {% endif %}
               </div>
 
-              {% if item.is_sommelier_suspended %}
+              {% if item.is_own_wine %}
                 <div class="cart-item__status-note cart-item__status-note--danger">
-                  Позиція заблокована для замовлення: ліцензія автора тимчасово на перевірці у Метра.
+                  Це ваш власний вінтаж — покупка власного лоту недоступна. Видаліть позицію з кошика.
+                </div>
+              {% elif item.is_sommelier_suspended %}
+                <div class="cart-item__status-note cart-item__status-note--danger">
+                  Позиція тимчасово недоступна (чекає на дегустацію) та не входить у суму оплати.
                 </div>
               {% elif item.is_out_of_stock %}
                 <div class="cart-item__status-note cart-item__status-note--warning">
@@ -98,7 +116,7 @@
                       type="button" 
                       class="cart-qty-btn cart-qty-btn--minus" 
                       onclick="stepCartQty('qty-input-{{ item.pk }}', -1, 'qty-form-{{ item.pk }}')" 
-                      {% if item.is_sommelier_suspended or item.quantity <= 1 %}disabled{% endif %}
+                      {% if item.is_sommelier_suspended or item.is_own_wine or item.quantity <= 1 %}disabled{% endif %}
                       title="Зменшити кількість"
                     >−</button>
                     <input 
@@ -110,13 +128,13 @@
                       max="{{ item.wine.stock }}" 
                       class="cart-qty-input"
                       onchange="document.getElementById('qty-form-{{ item.pk }}').submit()"
-                      {% if item.is_sommelier_suspended %}disabled{% endif %}
+                      {% if item.is_sommelier_suspended or item.is_own_wine %}disabled{% endif %}
                     >
                     <button 
                       type="button" 
                       class="cart-qty-btn cart-qty-btn--plus" 
                       onclick="stepCartQty('qty-input-{{ item.pk }}', 1, 'qty-form-{{ item.pk }}')" 
-                      {% if item.is_sommelier_suspended or item.quantity >= item.wine.stock %}disabled{% endif %}
+                      {% if item.is_sommelier_suspended or item.is_own_wine or item.quantity >= item.wine.stock %}disabled{% endif %}
                       title="Збільшити кількість"
                     >+</button>
                   </form>
@@ -156,9 +174,9 @@
             <span class="cart-summary__total-amount">&euro;{{ cart.total_price }}</span>
           </div>
 
-          {% if cart.has_suspended_items %}
+          {% if cart.has_suspended_items or cart.has_own_wine_items %}
             <div class="cart-summary__blocked-notice" style="background: rgba(220, 53, 69, 0.15); border: 1px solid rgba(220, 53, 69, 0.4); border-radius: 6px; padding: 10px 12px; margin: 14px 0 6px 0; color: #ffb4b4; font-size: 0.85rem; line-height: 1.4;">
-              ⚠️ У кошику знаходяться заблоковані товари. Ці товари не включено до оплати.
+              ⚠️ У кошику знаходяться тимчасово недоступні товари. Ці товари не включено до оплати.
             </div>
           {% endif %}
 

@@ -56,12 +56,13 @@ class WineForm(forms.ModelForm):
                     "placeholder": "Дегустаційні нотатки: аромат, смак, післясмак",
                 }
             ),
-            "rating": forms.NumberInput(
+            "rating": forms.TextInput(
                 attrs={
-                    "class": "vault-form-input",
-                    "min": "1",
-                    "max": "100",
-                    "placeholder": "Оцінка (1-100)",
+                    "class": "vault-form-input vault-rating-input",
+                    "inputmode": "numeric",
+                    "maxlength": "3",
+                    "autocomplete": "off",
+                    "placeholder": "від 1-100",
                 }
             ),
             "image": forms.FileInput(

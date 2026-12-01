@@ -82,17 +82,21 @@
       </p>
     </div>
 
-    <!-- Фільтр статусів апеляцій -->
+    <!-- Фільтр статусів апеляцій: активні окремо від історії -->
     <nav class="story-filter" aria-label="Статус апеляцій">
       <div class="story-filter__list">
-        <a href="{% url 'maitre-dashboard' %}" class="story-filter__pill {% if not current_status %}story-filter__pill--active{% endif %}">
-          Усі апеляції
+        <a href="{% url 'maitre-dashboard' %}" class="story-filter__pill {% if not current_status or current_status == 'pending' %}story-filter__pill--active{% endif %}">
+          Активні ({{ active_appeals_count }})
         </a>
-        {% for s_val, s_label in status_choices %}
-          <a href="?status={{ s_val }}" class="story-filter__pill {% if current_status == s_val %}story-filter__pill--active{% endif %}">
-            {{ s_label }}
-          </a>
-        {% endfor %}
+        <a href="?status=resolved" class="story-filter__pill {% if current_status == 'resolved' %}story-filter__pill--active{% endif %}">
+          Задоволено ({{ resolved_appeals_count }})
+        </a>
+        <a href="?status=rejected" class="story-filter__pill {% if current_status == 'rejected' %}story-filter__pill--active{% endif %}">
+          Відхилено ({{ rejected_appeals_count }})
+        </a>
+        <a href="?status=history" class="story-filter__pill {% if current_status == 'history' %}story-filter__pill--active{% endif %}">
+          Історія ({{ history_appeals_count }})
+        </a>
       </div>
     </nav>
 
@@ -173,7 +177,11 @@
     {% else %}
       <div class="vault-card vault-empty-box">
         <p class="vault-empty-box__text">
-          Немає апеляцій із зазначеним статусом.
+          {% if not current_status %}
+            Активних апеляцій на розгляді немає. Минулі рішення доступні у вкладці «Історія».
+          {% else %}
+            У цій вкладці наразі немає апеляцій.
+          {% endif %}
         </p>
       </div>
     {% endif %}

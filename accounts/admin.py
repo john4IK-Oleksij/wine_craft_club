@@ -131,9 +131,23 @@ class SommelierProfileAdmin(admin.ModelAdmin):
         request: HttpRequest,
         queryset: QuerySet[SommelierProfile],
     ) -> None:
+        user_ids = list(queryset.values_list("user_id", flat=True))
         updated_count = queryset.update(
             is_suspended=False,
             suspension_reason="",
+        )
+        now_utc = datetime.now(timezone.utc)
+        ChiefInquiry.objects.filter(
+            sommelier_id__in=user_ids,
+            status__in=[
+                InquiryStatus.PENDING,
+                InquiryStatus.UNDER_REVIEW,
+                InquiryStatus.REJECTED,
+            ],
+        ).update(
+            status=InquiryStatus.RESOLVED,
+            resolved_at=now_utc,
+            is_read_by_sommelier=False,
         )
         self.message_user(
             request,

@@ -7,7 +7,7 @@
   <title>{% block title %}WINE VAULT - Винний Склеп Авторських Вин{% endblock %}</title>
   
   <link rel="icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}?v=4" class="vault-favicon">
-  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=13" class="vault-stylesheet">
+  <link rel="stylesheet" href="{% static 'css/vault.css' %}?v=14" class="vault-stylesheet">
   {% block extra_css %}{% endblock %}
 </head>
 <body class="vault-body {% block body_class %}{% endblock %}">
@@ -50,9 +50,6 @@
               <li class="vault-menu__item">
                 <a href="{% url 'wine-list' %}" class="vault-menu__link {% if request.resolver_match.url_name == 'wine-list' %}vault-menu__link--active{% endif %}">
                   Мій льох
-                  {% if sommelier_pending_questions_count %}
-                    <span class="vault-cart-badge" style="display: inline-flex; position: relative; top: -4px; margin-left: 4px; background: #e74c3c;" title="Нові запитання від покупців: {{ sommelier_pending_questions_count }}">{{ sommelier_pending_questions_count }}</span>
-                  {% endif %}
                 </a>
               </li>
             {% endif %}
@@ -65,8 +62,11 @@
                 </a>
               </li>
               <li class="vault-menu__item">
-                <a href="{% url 'maitre-dashboard' %}" class="vault-menu__link vault-menu__link--curator {% if 'moderation' in request.path or 'appeal' in request.path %}vault-menu__link--active{% endif %}">
+                <a href="{% url 'maitre-dashboard' %}" class="vault-menu__link vault-menu__link--curator vault-menu__link--with-badge {% if 'moderation' in request.path or 'appeal' in request.path %}vault-menu__link--active{% endif %}">
                   Модерація
+                  {% if maitre_moderation_count %}
+                    <span class="vault-notify-badge" title="Апеляції на розгляді: {{ maitre_moderation_count }}">{{ maitre_moderation_count }}</span>
+                  {% endif %}
                 </a>
               </li>
             {% endif %}
@@ -88,19 +88,11 @@
 
             <!-- Блок користувача з динамічною роллю (є посиланням на профіль) та вихід -->
             <li class="vault-menu__item vault-menu__user-box">
-              <a href="{% url 'profile' %}" class="vault-menu__user-badge">
-                {% if user.profile.is_chief_sommelier %}
-                  Метр:
-                {% elif user.profile.is_sommelier %}
-                  Сомельє:
-                {% else %}
-                  Покупець:
-                {% endif %}
+              <a href="{% url 'profile' %}" class="vault-menu__user-badge" title="Особистий профіль та сповіщення">
+                <span class="vault-menu__user-role">{% if user.profile.is_chief_sommelier %}Метр:{% elif user.profile.is_sommelier %}Сомельє:{% else %}Покупець:{% endif %}</span>
                 <strong class="vault-menu__user-name">{{ user.username }}</strong>
-                {% if sommelier_pending_questions_count %}
-                  <span class="vault-cart-badge" style="display: inline-flex; position: relative; top: -4px; margin-left: 4px; background: #e74c3c;" title="Нові запитання щодо вин: {{ sommelier_pending_questions_count }}">{{ sommelier_pending_questions_count }}</span>
-                {% elif buyer_answered_questions_count %}
-                  <span class="vault-cart-badge" style="display: inline-flex; position: relative; top: -4px; margin-left: 4px; background: #27ae60;" title="Нові відповіді сомельє: {{ buyer_answered_questions_count }}">{{ buyer_answered_questions_count }}</span>
+                {% if user_notifications_count %}
+                  <span class="vault-notify-badge vault-notify-badge--user" title="Нові сповіщення: {{ user_notifications_count }}">{{ user_notifications_count }}</span>
                 {% endif %}
               </a>
               <form method="post" action="{% url 'logout' %}" class="vault-menu__logout-form">
@@ -145,6 +137,6 @@
     <p class="vault-footer__text">&copy; 2026 WINE VAULT - Глобальний реєстр та маркетплейс крафтового виноробства. Авторські врожаї обмеженого тиражу.</p>
   </footer>
 
-  <script src="{% static 'js/vault.js' %}?v=1" class="vault-script"></script>
+  <script src="{% static 'js/vault.js' %}?v=2" class="vault-script"></script>
 </body>
 </html>

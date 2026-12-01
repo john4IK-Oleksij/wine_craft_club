@@ -39,6 +39,7 @@ class CartDetailView(View):
             "items": items,
             "has_suspended_items": cart.has_suspended_items,
             "has_out_of_stock_items": cart.has_out_of_stock_items,
+            "has_own_wine_items": cart.has_own_wine_items,
             "is_checkout_ready": cart.is_checkout_ready,
         }
         return render(request, self.template_name, context)
@@ -53,17 +54,21 @@ class AddToCartView(View):
             pk=wine_id,
         )
 
-        # Перевірка ліцензії сомельє: не дозволяємо додавати вина заблокованих майстрів
+        # Перевірка ліцензії сомельє та заборона покупки власного лоту
         profile = getattr(wine.sommelier, "profile", None)
         is_ajax = (
             request.headers.get("x-requested-with") == "XMLHttpRequest"
             or request.POST.get("ajax") == "1"
         )
+        if request.user.is_authenticated and wine.sommelier_id == request.user.pk:
+            msg = "Ви не можете додавати власні вина до кошика — це ваш лот."
+            if is_ajax:
+                return JsonResponse({"status": "error", "message": msg}, status=400)
+            messages.error(request, msg)
+            return redirect(wine.get_absolute_url())
+
         if profile and profile.is_suspended:
-            msg = (
-                f"Винний дім сомельє {wine.sommelier.username} тимчасово призупинив продажі. "
-                "Ця пляшка недоступна для замовлення."
-            )
+            msg = f"Вино «{wine.title}» тимчасово недоступне для замовлення."
             if is_ajax:
                 return JsonResponse({"status": "error", "message": msg}, status=400)
             messages.error(request, msg)
@@ -93,19 +98,23 @@ class AddToCartView(View):
         item, created = CartItem.objects.get_or_create(cart=cart, wine=wine)
 
         if not created:
-            new_qty = item.quantity + quantity
-            if new_qty > wine.stock:
-                item.quantity = wine.stock
-                messages.warning(
-                    request,
-                    f"Досягнуто ліміту залишку на складі для вина «{wine.title}».",
-                )
-            else:
-                item.quantity = new_qty
-            item.save()
-        else:
-            item.quantity = quantity
-            item.save()
+            info_msg = (
+                f"«{wine.title}» вже у вашому кошику. Кількість пляшок можна змінити у кошику."
+            )
+            if is_ajax:
+                return JsonResponse({
+                    "status": "already_in_cart",
+                    "cart_items_count": cart.total_quantity,
+                    "message": info_msg,
+                })
+            messages.info(request, info_msg)
+            referer = request.META.get("HTTP_REFERER")
+            if referer:
+                return redirect(referer)
+            return redirect(wine.get_absolute_url())
+
+        item.quantity = quantity
+        item.save()
 
         success_msg = (
             f"«{wine.title}» ({item.quantity} шт.) успішно додано до вашого винного кошика!"

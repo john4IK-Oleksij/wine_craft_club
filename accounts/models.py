@@ -185,6 +185,11 @@ class ChiefInquiry(models.Model):
         blank=True,
         verbose_name="Дата резолюції",
     )
+    is_read_by_sommelier = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name="Резолюцію переглянуто сомельє",
+    )
 
     class Meta:
         verbose_name = "Апеляція до Метра"

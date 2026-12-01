@@ -676,4 +676,36 @@ class SoftLockAndConsultationTests(TestCase):
         self.assertContains(detail_resp, "Чи потрібно декантувати це Бароло 2016 року?")
         self.assertContains(detail_resp, "Так, рекомендую декантувати щонайменше 2 години")
 
+    def test_reinstate_syncs_rejected_appeals_and_separates_history_tab(self) -> None:
+        """Відновлення ліцензії прибирає апеляцію з «Відхилено», а «Активні» не показують історію"""
+        from accounts.models import ChiefInquiry, InquiryStatus
+
+        self.sommelier.profile.is_suspended = True
+        self.sommelier.profile.save()
+        appeal = ChiefInquiry.objects.create(
+            sommelier=self.sommelier,
+            subject="Відхилена раніше апеляція",
+            message="Прошу відновити ліцензію",
+            status=InquiryStatus.REJECTED,
+            maitre_response="Потрібно уточнити документи",
+        )
+
+        # За замовчуванням «Активні» не показують завершену історію, а «Історія» показує
+        self.client.force_login(self.chief)
+        active_resp = self.client.get(reverse("maitre-dashboard"))
+        self.assertNotContains(active_resp, "Відхилена раніше апеляція")
+        history_resp = self.client.get(reverse("maitre-dashboard") + "?status=history")
+        self.assertContains(history_resp, "Відхилена раніше апеляція")
+
+        # Метр відновлює ліцензію в один клік ➔ апеляція зникає з «Відхилено»
+        reinstate_url = reverse(
+            "sommelier-reinstate", kwargs={"pk": self.sommelier.profile.pk}
+        )
+        self.client.post(reinstate_url)
+        appeal.refresh_from_db()
+        self.assertEqual(appeal.status, InquiryStatus.RESOLVED)
+        rejected_resp = self.client.get(reverse("maitre-dashboard") + "?status=rejected")
+        self.assertNotContains(rejected_resp, "Відхилена раніше апеляція")
+
+
 

@@ -87,7 +87,7 @@
             </div>
             <div class="wine-card__top">
               {% if wine.sommelier.profile.is_suspended %}
-                <span class="wine-card__title wine-card__title--suspended" title="Ліцензію виробника призупинено">{{ wine.title }}</span>
+                <span class="wine-card__title wine-card__title--suspended" title="Тимчасово недоступно">{{ wine.title }}</span>
               {% else %}
                 <a href="{{ wine.get_absolute_url }}" class="wine-card__title">
                   {{ wine.title }}
@@ -137,20 +137,24 @@
                 <span class="vault-btn vault-btn--sm vault-btn--disabled" style="opacity: 0.5; pointer-events: none; cursor: not-allowed;">
                   Паспорт вина
                 </span>
-                <span class="vault-badge-suspended" style="font-size: 11px; cursor: not-allowed;">Заморожено</span>
+                <span class="vault-badge-suspended" style="font-size: 11px; cursor: not-allowed;">Чекає на дегустацію</span>
               {% else %}
                 <a href="{{ wine.get_absolute_url }}" class="vault-btn vault-btn--sm vault-btn--secondary">
                   Паспорт вина
                 </a>
-                {% if wine.pk in cart_wine_ids %}
-                  <a href="{% url 'cart' %}" class="vault-btn vault-btn--sm vault-btn--in-cart" style="background: rgba(212,175,55,0.25); border: 1px solid #d4af37; color: #d4af37;" title="Цей вінтаж уже у вашому кошику">
-                    ✓ У кошику
-                  </a>
+                {% if user.is_authenticated and wine.sommelier_id == user.id %}
+                  <span class="vault-btn vault-btn--sm vault-btn--own-lot" title="Це ваш власний вінтаж">
+                    Ваш лот
+                  </span>
+                {% elif wine.pk in cart_wine_ids %}
+                  <button type="button" class="vault-btn vault-btn--sm vault-btn--added" disabled title="Додано до кошика. Кількість можна змінити у кошику">
+                    ✓ Додано
+                  </button>
                 {% elif wine.stock > 0 %}
                   <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" style="margin: 0;">
                     {% csrf_token %}
                     <input type="hidden" name="quantity" value="1">
-                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary" title="Швидко додати 1 пляшку до кошика">
+                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary" title="Додати 1 пляшку до кошика">
                       🛒 До кошика
                     </button>
                   </form>

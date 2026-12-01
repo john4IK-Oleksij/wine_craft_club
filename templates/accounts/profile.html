@@ -88,6 +88,9 @@
                 <span class="inquiry-header__badge inquiry-header__badge--status-{{ inq.status }}">
                   {{ inq.get_status_display }}
                 </span>
+                {% if not inq.is_read_by_sommelier and inq.status == 'resolved' or not inq.is_read_by_sommelier and inq.status == 'rejected' %}
+                  <span class="vault-profile__new-tag">Нова резолюція</span>
+                {% endif %}
                 <span class="vault-profile__inquiry-date">{{ inq.created_at|date:"d/m/Y, H:i" }}</span>
               </div>
               <strong class="vault-profile__inquiry-subj">{{ inq.subject }}</strong>
@@ -122,6 +125,39 @@
         </div>
       </div>
     {% endif %}
+    <!-- Мої запитання та відповіді сомельє -->
+    {% if my_questions %}
+      <div class="vault-profile__section">
+        <h3 class="vault-profile__section-title">Мої запитання та відповіді сомельє</h3>
+        <div class="vault-profile__questions">
+          {% for q in my_questions %}
+            <div class="vault-profile__question-item">
+              <div class="vault-profile__inquiry-top">
+                <span class="vault-profile__q-wine">{{ q.wine.title }}</span>
+                {% if q.pk in unread_answer_ids %}
+                  <span class="vault-profile__new-tag">Нова відповідь</span>
+                {% endif %}
+              </div>
+              <p class="vault-profile__q-text">«{{ q.question }}»</p>
+              {% if q.is_answered and q.answer %}
+                <div class="vault-profile__q-answer">
+                  <strong>Відповідь сомельє ({{ q.wine.sommelier.username }}):</strong>
+                  <p>{{ q.answer }}</p>
+                </div>
+              {% else %}
+                <span class="vault-profile__q-sender">Очікує відповіді сомельє ({{ q.created_at|date:"d/m/Y" }})</span>
+              {% endif %}
+              <div class="vault-profile__inquiry-actions">
+                <a href="{{ q.wine.get_absolute_url }}#ask-sommelier" class="vault-btn vault-btn--sm vault-btn--secondary">
+                  Перейти до картки вина &rarr;
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    {% endif %}
+
     {% if not user.is_staff and not user.is_superuser %}
       <div class="vault-profile__section vault-profile__gdpr-section" style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(212, 175, 55, 0.2);">
         <h4 style="color: #c5a059; font-size: 1rem; margin-bottom: 0.5rem;">Зона конфіденційності (GDPR)</h4>

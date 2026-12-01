@@ -486,6 +486,11 @@ class WineQuestion(models.Model):
         blank=True,
         verbose_name="Дата відповіді",
     )
+    is_read_by_buyer = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name="Відповідь переглянуто покупцем",
+    )
 
     class Meta:
         verbose_name = "Запитання до сомельє"

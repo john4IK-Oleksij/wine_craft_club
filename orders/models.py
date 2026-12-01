@@ -104,6 +104,11 @@ class Cart(models.Model):
         return any(item.is_out_of_stock for item in self.items.all())
 
     @property
+    def has_own_wine_items(self) -> bool:
+        """Чи є у кошику власні вина користувача"""
+        return any(item.is_own_wine for item in self.items.all())
+
+    @property
     def is_checkout_ready(self) -> bool:
         """Чи готовий кошик до переходу на оформлення замовлення (наявність доступних пляшок)"""
         return (
@@ -160,11 +165,17 @@ class CartItem(models.Model):
         return self.wine.stock < self.quantity
 
     @property
+    def is_own_wine(self) -> bool:
+        """Перевірка чи належить це вино самому покупцеві"""
+        return bool(self.cart.user_id and self.wine.sommelier_id == self.cart.user_id)
+
+    @property
     def is_available(self) -> bool:
-        """Товар доступний до покупки тільки якщо сомельє активний і є залишок"""
+        """Товар доступний до покупки тільки якщо сомельє активний, є залишок і це не власний лот"""
         return bool(
             not self.is_sommelier_suspended
             and not self.is_out_of_stock
+            and not self.is_own_wine
             and self.wine.is_active
         )
 

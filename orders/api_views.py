@@ -57,12 +57,18 @@ class CartAPIView(APIView):
         except Wine.DoesNotExist:
             raise ValidationError({"wine_id": "Вино не знайдено або знято з продажу."}) from None
 
-        # Перевірка блокування сомельє (Soft Lock)
+        # Заборона покупки власного вина
+        if wine.sommelier_id == request.user.pk:
+            raise ValidationError(
+                {"wine": "Ви не можете додавати власні вина до кошика."}
+            )
+
+        # Перевірка доступності вина
         somm = getattr(wine, "sommelier", None)
         profile = getattr(somm, "profile", None)
         if profile and profile.is_suspended:
             raise ValidationError(
-                {"wine": "Авторське вино тимчасово недоступне: ліцензію сомельє призупинено."}
+                {"wine": "Авторське вино тимчасово недоступне для замовлення."}
             )
 
         if wine.stock < quantity:
@@ -155,7 +161,14 @@ class OrderViewSet(viewsets.ModelViewSet[Order]):
                 total_price=cart.total_price,
             )
 
-            cart_items = list(cart.items.select_related("wine"))
+            cart_items = [
+                item
+                for item in cart.items.select_related(
+                    "wine", "wine__sommelier", "wine__sommelier__profile"
+                )
+                if item.is_available
+            ]
+            purchased_pks = [item.pk for item in cart_items]
             wine_ids = [item.wine_id for item in cart_items]
             locked_wines = {
                 w.pk: w for w in Wine.objects.select_for_update().filter(pk__in=wine_ids)
@@ -183,8 +196,8 @@ class OrderViewSet(viewsets.ModelViewSet[Order]):
                     stock=F("stock") - item.quantity
                 )
 
-            # Очищення кошика після створення замовлення
-            cart.items.all().delete()
+            # Очищення замовлених доступних позицій з кошика
+            cart.items.filter(pk__in=purchased_pks).delete()
 
         return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
 

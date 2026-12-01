@@ -41,19 +41,37 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
-  // Асинхронне додавання до кошика (без переходу до сторінки кошика)
+  // Захист числових полів оцінки (1-100): дозволяємо лише цифри без спіннера
+  document.querySelectorAll(".vault-rating-input").forEach(function (input) {
+    input.addEventListener("input", function () {
+      var cleaned = input.value.replace(/[^0-9]/g, "");
+      if (cleaned !== "") {
+        var num = parseInt(cleaned, 10);
+        if (num > 100) {
+          cleaned = "100";
+        }
+      }
+      input.value = cleaned;
+    });
+  });
+
+  // Асинхронне додавання до кошика: одноразове додавання з фіксацією «✓ Додано»
   document.addEventListener("submit", function (e) {
     var form = e.target;
     if (form && (form.classList.contains("wine-detail__cart-form") || (form.action && form.action.indexOf("/cart/add/") !== -1))) {
       e.preventDefault();
+      var btn = form.querySelector('button[type="submit"]');
+      if (btn && btn.disabled) {
+        return;
+      }
+
       var formData = new FormData(form);
       formData.append("ajax", "1");
 
-      var btn = form.querySelector('button[type="submit"]');
       var originalBtnHtml = btn ? btn.innerHTML : "";
       if (btn) {
         btn.disabled = true;
-        btn.innerHTML = "✓ Додано!";
+        btn.innerHTML = "✓ Додано";
       }
 
       fetch(form.action, {
@@ -63,8 +81,24 @@ document.addEventListener("DOMContentLoaded", function () {
           "X-Requested-With": "XMLHttpRequest"
         }
       })
-      .then(function (res) { return res.json(); })
-      .then(function (data) {
+      .then(function (res) {
+        return res.json().then(function (data) {
+          return { ok: res.ok, data: data };
+        });
+      })
+      .then(function (result) {
+        var data = result.data;
+        if (!result.ok || (data && data.status === "error")) {
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = originalBtnHtml;
+          }
+          if (data && data.message) {
+            alert(data.message);
+          }
+          return;
+        }
+
         if (data && data.cart_items_count !== undefined) {
           var badge = document.getElementById("header-cart-badge");
           if (badge) {
@@ -76,15 +110,22 @@ document.addEventListener("DOMContentLoaded", function () {
             }, 300);
           }
         }
-        setTimeout(function () {
-          if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = originalBtnHtml;
-          }
-        }, 1200);
+
+        // Кнопка залишається заблокованою у статусі «✓ Додано» доки товар є у кошику
+        if (btn) {
+          btn.disabled = true;
+          btn.innerHTML = "✓ Додано";
+          btn.classList.remove("vault-btn--primary");
+          btn.classList.add("vault-btn--added");
+          btn.setAttribute("title", "Додано до кошика. Кількість можна змінити у кошику");
+        }
       })
       .catch(function () {
         // Fallback: якщо щось пішло не так, відправляємо звичайною формою
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalBtnHtml;
+        }
         form.submit();
       });
     }

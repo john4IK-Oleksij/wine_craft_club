@@ -240,3 +240,25 @@ class CartAndOrderTests(TestCase):
         self.client.login(username="other_buyer", password="testpassword123")
         other_response = self.client.get(pdf_url)
         self.assertRedirects(other_response, reverse("index"))
+
+    def test_sommelier_cannot_add_own_wine_to_cart(self) -> None:
+        """Сомельє не може додати власне вино до кошика (заборона самопокупки)"""
+        self.client.login(username="vigneron_pierre", password="testpassword123")
+        response = self.client.post(
+            reverse("cart-add", kwargs={"wine_id": self.wine.pk}),
+            {"quantity": 1, "ajax": "1"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Cart.objects.filter(user=self.sommelier).exists())
+
+    def test_duplicate_cart_add_does_not_increment_quantity(self) -> None:
+        """Повторний клік «До кошика» не збільшує кількість — зміна лише в кошику"""
+        self.client.login(username="buyer_oleksiy", password="testpassword123")
+        url = reverse("cart-add", kwargs={"wine_id": self.wine.pk})
+        self.client.post(url, {"quantity": 1, "ajax": "1"})
+        second = self.client.post(url, {"quantity": 1, "ajax": "1"})
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(second.json().get("status"), "already_in_cart")
+        cart = Cart.objects.get(user=self.buyer)
+        self.assertEqual(cart.total_quantity, 1)

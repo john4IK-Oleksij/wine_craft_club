@@ -169,6 +169,7 @@ class WineQuestionAnswerView(LoginRequiredMixin, generic.View):
             ans = cast(WineQuestion, form.save(commit=False))
             ans.is_answered = True
             ans.answered_at = datetime.now(timezone.utc)
+            ans.is_read_by_buyer = False
             ans.save()
             notify_buyer_question_answered(ans)
             messages.success(request, "Вашу відповідь успішно збережено та опубліковано!")
@@ -242,7 +243,9 @@ class WineMasterRatingView(LoginRequiredMixin, generic.View):
         wine = get_object_or_404(Wine, slug=slug)
         raw_rating = request.POST.get("master_rating", "").strip()
 
-        try:
+        if not raw_rating or not raw_rating.isdigit():
+            messages.error(request, "Оцінка Метра має бути цілим числом від 1 до 100.")
+        else:
             rating_val = int(raw_rating)
             if 1 <= rating_val <= 100:
                 wine.master_rating = rating_val
@@ -253,8 +256,6 @@ class WineMasterRatingView(LoginRequiredMixin, generic.View):
                 )
             else:
                 messages.error(request, "Оцінка Метра повинна бути в діапазоні від 1 до 100.")
-        except (ValueError, TypeError):
-            messages.error(request, "Будь ласка, вкажіть коректне число для оцінки Метра.")
 
         next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
         if next_url:

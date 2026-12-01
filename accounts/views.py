@@ -85,17 +85,34 @@ class ProfileView(LoginRequiredMixin, TemplateView):
         context["profile"] = profile
 
         # Для сомельє: додаємо історію апеляцій та вхідні запитання покупців
+        from wines.models import WineQuestion
+
         if profile and profile.is_sommelier:
             context["inquiries"] = (
                 ChiefInquiry.objects.filter(sommelier=user).order_by("-created_at")[:5]
             )
             # Вхідні запитання щодо пляшок сомельє
-            from wines.models import WineQuestion
             context["incoming_questions"] = (
                 WineQuestion.objects.filter(wine__sommelier=user)
                 .select_related("wine")
                 .order_by("-created_at")[:5]
             )
+
+        # Власні запитання користувача до інших сомельє та їхні відповіді
+        my_questions = list(
+            WineQuestion.objects.filter(sender=user)
+            .select_related("wine", "wine__sommelier")
+            .order_by("-created_at")[:10]
+        )
+        unread_answer_ids = {
+            q.pk for q in my_questions if q.is_answered and not q.is_read_by_buyer
+        }
+        if unread_answer_ids:
+            WineQuestion.objects.filter(pk__in=unread_answer_ids).update(
+                is_read_by_buyer=True
+            )
+        context["my_questions"] = my_questions
+        context["unread_answer_ids"] = unread_answer_ids
 
         # Для Головного Сомельє та Адміна: статистика черги апеляцій
         is_super = bool(getattr(user, "is_superuser", False))
@@ -108,6 +125,40 @@ class ProfileView(LoginRequiredMixin, TemplateView):
             ).count()
 
         return context
+
+
+def _sync_appeals_on_reinstate(sommelier_user: User) -> None:
+    """
+    При відновленні ліцензії сомельє автоматично переводить його відкриті
+    та раніше відхилені апеляції у статус RESOLVED, щоб виключити суперечність
+    між активною ліцензією та фільтром «Відхилено».
+    """
+    now_utc = datetime.now(timezone.utc)
+    reinstated_note = "Ліцензію сомельє відновлено Головним Сомельє."
+    appeals = ChiefInquiry.objects.filter(
+        sommelier=sommelier_user,
+        status__in=[
+            InquiryStatus.PENDING,
+            InquiryStatus.UNDER_REVIEW,
+            InquiryStatus.REJECTED,
+        ],
+    )
+    for appeal in appeals:
+        appeal.status = InquiryStatus.RESOLVED
+        appeal.resolved_at = now_utc
+        appeal.is_read_by_sommelier = False
+        if not appeal.maitre_response.strip():
+            appeal.maitre_response = reinstated_note
+        elif reinstated_note not in appeal.maitre_response:
+            appeal.maitre_response = f"{appeal.maitre_response}\n\n{reinstated_note}"
+        appeal.save(
+            update_fields=[
+                "status",
+                "resolved_at",
+                "is_read_by_sommelier",
+                "maitre_response",
+            ]
+        )
 
 
 # ==============================================================================
@@ -161,6 +212,17 @@ class ChiefInquiryDetailView(LoginRequiredMixin, DetailView):
             return ChiefInquiry.objects.all().select_related("sommelier")
         return ChiefInquiry.objects.filter(sommelier=user)
 
+    def get_object(self, queryset: QuerySet[ChiefInquiry] | None = None) -> ChiefInquiry:
+        obj = cast(ChiefInquiry, super().get_object(queryset))
+        if (
+            obj.sommelier == self.request.user
+            and obj.status in (InquiryStatus.RESOLVED, InquiryStatus.REJECTED)
+            and not obj.is_read_by_sommelier
+        ):
+            obj.is_read_by_sommelier = True
+            obj.save(update_fields=["is_read_by_sommelier"])
+        return obj
+
 
 class MaitreModerationDashboardView(LoginRequiredMixin, ListView):
     """Кабінет модератора для Головного Сомельє (Ітерація 5.4)"""
@@ -182,18 +244,36 @@ class MaitreModerationDashboardView(LoginRequiredMixin, ListView):
 
     def get_queryset(self) -> QuerySet[ChiefInquiry]:
         qs = ChiefInquiry.objects.select_related("sommelier").order_by("-created_at")
-        status_filter = self.request.GET.get("status")
-        if status_filter and status_filter in InquiryStatus.values:
-            qs = qs.filter(status=status_filter)
-        return qs
+        status_filter = self.request.GET.get("status", "").strip()
+        if status_filter == "history":
+            return qs.filter(status__in=[InquiryStatus.RESOLVED, InquiryStatus.REJECTED])
+        if status_filter == InquiryStatus.RESOLVED:
+            return qs.filter(status=InquiryStatus.RESOLVED)
+        if status_filter == InquiryStatus.REJECTED:
+            return qs.filter(status=InquiryStatus.REJECTED)
+        if status_filter == InquiryStatus.PENDING:
+            return qs.filter(status=InquiryStatus.PENDING)
+        # За замовчуванням («Активні»): лише відкриті апеляції без історії
+        return qs.filter(status__in=[InquiryStatus.PENDING, InquiryStatus.UNDER_REVIEW])
 
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         context = super().get_context_data(**kwargs)
         context["suspended_sommeliers"] = SommelierProfile.objects.filter(
             is_suspended=True
         ).select_related("user")
-        context["status_choices"] = InquiryStatus.choices
-        context["current_status"] = self.request.GET.get("status", "")
+        context["current_status"] = self.request.GET.get("status", "").strip()
+        context["active_appeals_count"] = ChiefInquiry.objects.filter(
+            status__in=[InquiryStatus.PENDING, InquiryStatus.UNDER_REVIEW]
+        ).count()
+        context["resolved_appeals_count"] = ChiefInquiry.objects.filter(
+            status=InquiryStatus.RESOLVED
+        ).count()
+        context["rejected_appeals_count"] = ChiefInquiry.objects.filter(
+            status=InquiryStatus.REJECTED
+        ).count()
+        context["history_appeals_count"] = ChiefInquiry.objects.filter(
+            status__in=[InquiryStatus.RESOLVED, InquiryStatus.REJECTED]
+        ).count()
         context["resolution_form"] = MaitreResolutionForm()
         return context
 
@@ -232,15 +312,18 @@ class MaitreInquiryResolutionView(LoginRequiredMixin, View):
 
             inquiry.maitre_response = response_text
             inquiry.resolved_at = now_utc
+            inquiry.is_read_by_sommelier = False
 
             somm_profile = getattr(inquiry.sommelier, "profile", None)
 
             if resolution == "resolve":
                 inquiry.status = InquiryStatus.RESOLVED
+                inquiry.save()
                 if somm_profile and somm_profile.is_suspended:
                     somm_profile.is_suspended = False
                     somm_profile.suspension_reason = ""
                     somm_profile.save()
+                _sync_appeals_on_reinstate(inquiry.sommelier)
                 messages.success(
                     request,
                     f"Апеляцію #{inquiry.pk} задоволено! "
@@ -248,12 +331,12 @@ class MaitreInquiryResolutionView(LoginRequiredMixin, View):
                 )
             else:
                 inquiry.status = InquiryStatus.REJECTED
+                inquiry.save()
                 messages.warning(
                     request,
                     f"Апеляцію #{inquiry.pk} відхилено. Ліцензія залишається замороженою.",
                 )
 
-            inquiry.save()
             notify_sommelier_inquiry_resolution(inquiry)
 
         return redirect("maitre-dashboard")
@@ -291,6 +374,7 @@ class MaitreReinstateSommelierView(LoginRequiredMixin, View):
         somm_profile.is_suspended = False
         somm_profile.suspension_reason = ""
         somm_profile.save(update_fields=["is_suspended", "suspension_reason"])
+        _sync_appeals_on_reinstate(somm_profile.user)
 
         messages.success(
             request,
@@ -343,6 +427,8 @@ class MaitreToggleSommelierSuspensionView(LoginRequiredMixin, View):
                 f"Ліцензію сомельє {somm_profile.user.username} повністю відновлено.",
             )
         somm_profile.save(update_fields=["is_suspended", "suspension_reason"])
+        if not somm_profile.is_suspended:
+            _sync_appeals_on_reinstate(somm_profile.user)
 
         next_url = request.POST.get("next") or request.META.get("HTTP_REFERER")
         if next_url:

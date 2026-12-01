@@ -30,13 +30,12 @@
           <th class="vault-table__th">Оцінка (Сом/Метр)</th>
           <th class="vault-table__th">Ціна</th>
           <th class="vault-table__th">Сомельє</th>
-          <th class="vault-table__th">Статус продажу</th>
           <th class="vault-table__th" style="text-align: right;">Дії Куратора</th>
         </tr>
       </thead>
       <tbody class="vault-table__body">
         {% for wine in object_list %}
-          <tr class="vault-table__row {% if not wine.is_active %}vault-table__row--inactive{% endif %}">
+          <tr class="vault-table__row {% if wine.sommelier.profile.is_suspended %}vault-table__row--inactive{% endif %}">
             <td class="vault-table__td vault-table__td--title">
               <a href="{{ wine.get_absolute_url }}" class="vault-table__title-link" style="color: #f3e7c3; text-decoration: none; font-weight: 700;">
                 {{ wine.title }}
@@ -76,39 +75,13 @@
                 {% endif %}
               </div>
             </td>
-            <td class="vault-table__td">
-              {% if wine.is_active %}
-                <span style="display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #10b981; font-size: 12px; font-weight: 600;">
-                  У продажу
-                </span>
-              {% else %}
-                <span style="display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 4px; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #ef4444; font-size: 12px; font-weight: 600;">
-                  СТОП-продаж
-                </span>
-              {% endif %}
-            </td>
             <td class="vault-table__td" style="text-align: right;">
               <div style="display: flex; flex-direction: column; gap: 6px; align-items: flex-end;">
-                <!-- Кнопка СТОП-продаж або Повернути в продаж -->
-                <form method="post" action="{% url 'wine-toggle-active' slug=wine.slug %}" style="display: inline;">
-                  {% csrf_token %}
-                  <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                  {% if wine.is_active %}
-                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--danger" style="font-size: 11px; padding: 4px 10px;" title="Зняти пляшку з публічної вітрини">
-                      СТОП-продаж
-                    </button>
-                  {% else %}
-                    <button type="submit" class="vault-btn vault-btn--sm" style="font-size: 11px; padding: 4px 10px; background: #10b981; color: #fff; border: none;" title="Повернути пляшку на вітрину">
-                      У продаж
-                    </button>
-                  {% endif %}
-                </form>
-
                 <!-- Оцінка Метра прямо з реєстру -->
-                <form method="post" action="{% url 'wine-master-rating' slug=wine.slug %}" style="display: inline-flex; gap: 4px; align-items: center;">
+                <form method="post" action="{% url 'wine-master-rating' slug=wine.slug %}" style="display: inline-flex; gap: 4px; align-items: center;" novalidate>
                   {% csrf_token %}
                   <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                  <input type="number" min="1" max="100" name="master_rating" value="{{ wine.master_rating|default:'' }}" placeholder="1-100" style="width: 58px; padding: 3px 6px; font-size: 11px; background: #1a1613; border: 1px solid rgba(217, 119, 6, 0.3); color: #f3e7c3; border-radius: 4px;" required>
+                  <input type="text" inputmode="numeric" maxlength="3" name="master_rating" value="{{ wine.master_rating|default:'' }}" placeholder="від 1-100" autocomplete="off" class="vault-rating-input vault-rating-input--sm">
                   <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary" style="font-size: 11px; padding: 4px 8px;" title="Зберегти оцінку Метра">
                     Оцінити
                   </button>
