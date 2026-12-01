@@ -206,8 +206,8 @@ DEFAULT_AUTO_FIELD: str = "django.db.models.BigAutoField"
 
 # Маршрути автентифікації сомельє
 LOGIN_URL: str = "login"
-LOGIN_REDIRECT_URL: str = "wine-list"  # після входу сомельє потрапляє у свій винний льох
-LOGOUT_REDIRECT_URL: str = "index"      # після виходу повертаємо на головну сторінку винного льоху
+LOGIN_REDIRECT_URL: str = "index"        # після входу всі ролі потрапляють на головну вітрину
+LOGOUT_REDIRECT_URL: str = "index"       # після виходу повертаємо на головну вітрину
 
 # Session Security & Timeout (Обмеження сесії адмінки та сомельє до 24 годин)
 SESSION_COOKIE_AGE: int = 86400  # 24 години в секундах (24 * 60 * 60)
