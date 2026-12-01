@@ -42,25 +42,37 @@ if not _secret_key:
 
 SECRET_KEY: str = _secret_key
 
-# Allowed hosts and CSRF trusted origins for Railway and local development
-# SECURITY: Default to safe hosts (localhost, 127.0.0.1, Railway) instead of "*"
-_default_hosts: str = "localhost,127.0.0.1,.up.railway.app,.railway.app"
+# Allowed hosts and CSRF trusted origins (strict production-first 12-Factor config)
+# SECURITY: Zero wildcards and zero localhost hosts in production (DEBUG=False)
 ALLOWED_HOSTS: list[str] = [
     host.strip()
-    for host in os.getenv("ALLOWED_HOSTS", _default_hosts).split(",")
+    for host in os.getenv("ALLOWED_HOSTS", "").split(",")
     if host.strip()
 ]
 _railway_domain: str = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
-if _railway_domain and _railway_domain not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(_railway_domain)
+if _railway_domain:
+    if _railway_domain not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_railway_domain)
+    if "healthcheck.railway.app" not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append("healthcheck.railway.app")
+if DEBUG:
+    for _dev_host in ("localhost", "127.0.0.1"):
+        if _dev_host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(_dev_host)
 
-_extra_csrf: str = os.getenv("CSRF_TRUSTED_ORIGINS", "")
 CSRF_TRUSTED_ORIGINS: list[str] = [
-    "https://*.railway.app",
-    "https://*.up.railway.app",
-    "http://127.0.0.1",
-    "http://localhost",
-] + [origin.strip() for origin in _extra_csrf.split(",") if origin.strip()]
+    origin.strip()
+    for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if _railway_domain:
+    _railway_origin = f"https://{_railway_domain}"
+    if _railway_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_railway_origin)
+if DEBUG:
+    for _dev_origin in ("http://localhost", "http://127.0.0.1"):
+        if _dev_origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(_dev_origin)
 
 # Reverse proxy SSL header for Railway (забезпечує коректне визначення HTTPS)
 SECURE_PROXY_SSL_HEADER: tuple[str, str] = ("HTTP_X_FORWARDED_PROTO", "https")
