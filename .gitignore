@@ -18,7 +18,5 @@ media/
 
 # IDE & Editor
 .vscode/
-
-# Frontend source (compiled into static/css/vault.css)
-src/
+*.map
 
