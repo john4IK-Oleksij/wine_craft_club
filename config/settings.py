@@ -43,12 +43,16 @@ if not _secret_key:
 SECRET_KEY: str = _secret_key
 
 # Allowed hosts and CSRF trusted origins for Railway and local development
-# SECURITY: Default to safe hosts (localhost, 127.0.0.1) instead of "*"
+# SECURITY: Default to safe hosts (localhost, 127.0.0.1, Railway) instead of "*"
+_default_hosts: str = "localhost,127.0.0.1,.up.railway.app,.railway.app"
 ALLOWED_HOSTS: list[str] = [
-    host.strip() 
-    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") 
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", _default_hosts).split(",")
     if host.strip()
 ]
+_railway_domain: str = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+if _railway_domain and _railway_domain not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_railway_domain)
 
 _extra_csrf: str = os.getenv("CSRF_TRUSTED_ORIGINS", "")
 CSRF_TRUSTED_ORIGINS: list[str] = [
