@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import logging
+import threading
 import uuid
 from typing import Any, cast
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
@@ -328,7 +330,13 @@ class CheckoutView(View):
                 attachments=attachments if attachments else None,
             )
 
-        transaction.on_commit(_send_receipt)
+        def _dispatch_receipt() -> None:
+            if settings.EMAIL_BACKEND == "django.core.mail.backends.locmem.EmailBackend":
+                _send_receipt()
+            else:
+                threading.Thread(target=_send_receipt, daemon=True).start()
+
+        transaction.on_commit(_dispatch_receipt)
 
         messages.success(
             request,

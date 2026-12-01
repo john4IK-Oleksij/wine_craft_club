@@ -41,6 +41,17 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // Захист від подвійного кліку та миттєвий індикатор при оформленні замовлення
+  document.querySelectorAll(".checkout-form").forEach(function (checkoutForm) {
+    checkoutForm.addEventListener("submit", function () {
+      var submitBtn = checkoutForm.querySelector('button[type="submit"]');
+      if (submitBtn && !submitBtn.disabled) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = "⏳ Оформлення замовлення...";
+      }
+    });
+  });
+
   // Захист числових полів оцінки (1-100): дозволяємо лише цифри без спіннера
   document.querySelectorAll(".vault-rating-input").forEach(function (input) {
     input.addEventListener("input", function () {
