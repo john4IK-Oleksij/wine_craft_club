@@ -32,7 +32,9 @@ class CartDetailView(View):
 
     def get(self, request: HttpRequest) -> HttpResponse:
         cart = get_or_create_cart(request)
-        items = cart.items.select_related("wine", "wine__sommelier", "wine__sommelier__profile")
+        items = cart.items.select_related(
+            "wine", "wine__sommelier", "wine__sommelier__profile"
+        ).order_by("added_at", "pk")
 
         context: dict[str, Any] = {
             "cart": cart,

@@ -144,6 +144,7 @@ class CartItem(models.Model):
         verbose_name = "Позиція кошика"
         verbose_name_plural = "Позиції кошика"
         unique_together = ("cart", "wine")
+        ordering = ("added_at", "id")
 
     def __str__(self) -> str:
         return f"{self.wine.title} x {self.quantity}"
