@@ -36,3 +36,6 @@ ignore = [
     "RUF003",  # Ambiguous Cyrillic character in comment
     "RUF012",  # Mutable class attributes in Django Meta
 ]
+
+[tool.pyright]
+reportMissingTypeStubs = "none"
