@@ -1960,20 +1960,20 @@
   justify-content: center;
 }
 
-.wine-card--suspended {
+.wine-card.wine-card--suspended {
   filter: blur(3px) grayscale(60%);
   opacity: 0.65;
   pointer-events: none;
   cursor: not-allowed;
   user-select: none;
 }
-.wine-card--suspended:hover {
-  transform: none !important;
-  box-shadow: none !important;
-  filter: blur(3px) grayscale(60%) !important;
-  opacity: 0.65 !important;
+.wine-card.wine-card--suspended:hover {
+  transform: none;
+  box-shadow: none;
+  filter: blur(3px) grayscale(60%);
+  opacity: 0.65;
 }
-.wine-card--suspended .wine-card__title--suspended {
+.wine-card.wine-card--suspended .wine-card__title--suspended {
   color: #a89f91;
   cursor: not-allowed;
   text-decoration: none;

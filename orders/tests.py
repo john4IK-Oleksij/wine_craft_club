@@ -262,3 +262,44 @@ class CartAndOrderTests(TestCase):
         self.assertEqual(second.json().get("status"), "already_in_cart")
         cart = Cart.objects.get(user=self.buyer)
         self.assertEqual(cart.total_quantity, 1)
+
+    def test_guest_checkout_redirects_to_login(self) -> None:
+        """Гість перенаправляється на сторінку входу перед оформленням замовлення"""
+        response = self.client.get(reverse("checkout"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
+
+    def test_sommelier_cannot_forge_master_rating_via_api(self) -> None:
+        """Сомельє не може змінити експертну оцінку Метра (master_rating) через REST API"""
+        self.client.force_login(self.sommelier)
+        resp = self.client.patch(
+            f"/api/v1/wines/{self.wine.slug}/",
+            {"master_rating": 100, "is_active": False},
+            content_type="application/json",
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.wine.refresh_from_db()
+        self.assertIsNone(self.wine.master_rating)
+        self.assertTrue(self.wine.is_active)
+
+    def test_web_login_rate_limiting_blocks_brute_force(self) -> None:
+        """Веб-логін блокує перебір паролів (HTTP 429 після 5 невдалих спроб)"""
+        from django.core.cache import cache
+
+        cache.clear()
+        login_url = reverse("login")
+        for _ in range(5):
+            r = self.client.post(
+                login_url,
+                {"username": "buyer_oleksiy", "password": "wrong_password"},
+                REMOTE_ADDR="198.51.100.42",
+            )
+            self.assertEqual(r.status_code, 200)
+
+        blocked = self.client.post(
+            login_url,
+            {"username": "buyer_oleksiy", "password": "wrong_password"},
+            REMOTE_ADDR="198.51.100.42",
+        )
+        self.assertEqual(blocked.status_code, 429)
+        cache.clear()

@@ -45,6 +45,8 @@ class WineSerializer(serializers.ModelSerializer[Wine]):
         read_only_fields = (
             "public_id",
             "slug",
+            "master_rating",
+            "is_active",
             "created_at",
             "sommelier_name",
             "sommelier_winery",

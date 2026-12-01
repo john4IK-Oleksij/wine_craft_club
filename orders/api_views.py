@@ -2,6 +2,7 @@
 REST API Views for Cart and Orders (Iteration 9).
 """
 
+from decimal import Decimal
 from typing import Any
 
 from django.db import transaction
@@ -149,6 +150,19 @@ class OrderViewSet(viewsets.ModelViewSet[Order]):
             )
 
         with transaction.atomic():
+            cart_items = [
+                item
+                for item in cart.items.select_related(
+                    "wine", "wine__sommelier", "wine__sommelier__profile"
+                ).order_by("added_at", "pk")
+                if item.is_available
+            ]
+            purchased_pks = [item.pk for item in cart_items]
+            wine_ids = [item.wine_id for item in cart_items]
+            locked_wines = {
+                w.pk: w for w in Wine.objects.select_for_update().filter(pk__in=wine_ids)
+            }
+
             order = Order.objects.create(
                 user=user,
                 buyer_name=data["buyer_name"],
@@ -158,28 +172,19 @@ class OrderViewSet(viewsets.ModelViewSet[Order]):
                 city=data["city"],
                 destination=data["destination"],
                 notes=data.get("notes", ""),
-                total_price=cart.total_price,
+                total_price=Decimal("0.00"),
             )
 
-            cart_items = [
-                item
-                for item in cart.items.select_related(
-                    "wine", "wine__sommelier", "wine__sommelier__profile"
-                )
-                if item.is_available
-            ]
-            purchased_pks = [item.pk for item in cart_items]
-            wine_ids = [item.wine_id for item in cart_items]
-            locked_wines = {
-                w.pk: w for w in Wine.objects.select_for_update().filter(pk__in=wine_ids)
-            }
-
+            computed_total = Decimal("0.00")
             for item in cart_items:
                 locked_wine = locked_wines.get(item.wine_id)
                 if not locked_wine or locked_wine.stock < item.quantity:
                     raise ValidationError({
                         "stock": f"На складі недостатньо залишку для «{item.wine.title}»."
                     })
+
+                line_subtotal = locked_wine.price * item.quantity
+                computed_total += line_subtotal
 
                 OrderItem.objects.create(
                     order=order,
@@ -188,13 +193,16 @@ class OrderViewSet(viewsets.ModelViewSet[Order]):
                     winery_name=locked_wine.winery,
                     unit_price=locked_wine.price,
                     quantity=item.quantity,
-                    subtotal=item.subtotal,
+                    subtotal=line_subtotal,
                 )
 
                 # Атомарне списання зі складу
                 Wine.objects.filter(pk=locked_wine.pk).update(
                     stock=F("stock") - item.quantity
                 )
+
+            order.total_price = computed_total
+            order.save(update_fields=["total_price"])
 
             # Очищення замовлених доступних позицій з кошика
             cart.items.filter(pk__in=purchased_pks).delete()

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import uuid
 from datetime import datetime, timezone
 from typing import Any, cast
@@ -8,6 +9,8 @@ from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.models import User
+from django.contrib.auth.views import LoginView
+from django.core.cache import cache
 from django.db.models import QuerySet
 from django.forms import BaseModelForm
 from django.http import HttpRequest, HttpResponse
@@ -23,6 +26,59 @@ from config.emails import (
 
 from .forms import ChiefInquiryForm, MaitreResolutionForm, VaultUserCreationForm
 from .models import ChiefInquiry, InquiryStatus, Role, SommelierProfile
+
+logger = logging.getLogger("django.security")
+
+
+class RateLimitedLoginView(LoginView):
+    """Веб-вхід із захистом від брутфорсу (макс. 5 невдалих спроб за 5 хвилин з одного IP)"""
+
+    MAX_ATTEMPTS: int = 5
+    LOCKOUT_SECONDS: int = 300
+
+    def _get_client_ip(self, request: HttpRequest) -> str:
+        forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR", "")
+        if forwarded_for:
+            return forwarded_for.split(",")[0].strip()
+        return str(request.META.get("REMOTE_ADDR", "unknown"))
+
+    def _cache_key(self, request: HttpRequest) -> str:
+        return f"vault_login_fail:{self._get_client_ip(request)}"
+
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        key = self._cache_key(request)
+        attempts = int(cache.get(key, 0))
+        if attempts >= self.MAX_ATTEMPTS:
+            logger.warning(
+                "Login rate limit exceeded for IP %s (attempts=%d)",
+                self._get_client_ip(request),
+                attempts,
+            )
+            messages.error(
+                request,
+                "Занадто багато невдалих спроб входу. Повторіть спробу через 5 хвилин.",
+            )
+            form = self.get_form()
+            response = self.render_to_response(self.get_context_data(form=form))
+            response.status_code = 429
+            return response
+        return super().post(request, *args, **kwargs)
+
+    def form_valid(self, form: Any) -> HttpResponse:
+        cache.delete(self._cache_key(self.request))
+        return super().form_valid(form)
+
+    def form_invalid(self, form: Any) -> HttpResponse:
+        key = self._cache_key(self.request)
+        attempts = int(cache.get(key, 0)) + 1
+        cache.set(key, attempts, timeout=self.LOCKOUT_SECONDS)
+        logger.warning(
+            "Failed web login attempt %d/%d from IP %s",
+            attempts,
+            self.MAX_ATTEMPTS,
+            self._get_client_ip(self.request),
+        )
+        return super().form_invalid(form)
 
 
 class SignUpView(CreateView):

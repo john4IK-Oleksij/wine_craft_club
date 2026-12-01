@@ -2327,7 +2327,7 @@ $breakpoint-mobile: 490px;
 // -----------------------------------------------------------------------------
 
 // Soft Lock стан карток сомельє (Підпункт 5.1 ROADMAP)
-.wine-card--suspended {
+.wine-card.wine-card--suspended {
   filter: blur(3px) grayscale(60%);
   opacity: 0.65;
   pointer-events: none;
@@ -2335,10 +2335,10 @@ $breakpoint-mobile: 490px;
   user-select: none;
 
   &:hover {
-    transform: none !important;
-    box-shadow: none !important;
-    filter: blur(3px) grayscale(60%) !important;
-    opacity: 0.65 !important;
+    transform: none;
+    box-shadow: none;
+    filter: blur(3px) grayscale(60%);
+    opacity: 0.65;
   }
 
   .wine-card__title--suspended {

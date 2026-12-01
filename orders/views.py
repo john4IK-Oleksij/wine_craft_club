@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import threading
 import uuid
+from decimal import Decimal
 from typing import Any, cast
 
 from django.conf import settings
@@ -179,7 +180,7 @@ class RemoveCartItemView(View):
         return redirect("cart")
 
 
-class CheckoutView(View):
+class CheckoutView(LoginRequiredMixin, View):
     """
     Оформлення замовлення (Checkout) з атомарним списанням складу F('stock') - quantity
     та відправкою листа-підтвердження (Ітерація 7.3 та 7.4)
@@ -252,17 +253,11 @@ class CheckoutView(View):
         # Атомарна транзакція захисту складу від перепродажу (Concurrency Lock)
         try:
             with transaction.atomic():
-                order = cast(Order, form.save(commit=False))
-                if request.user.is_authenticated and isinstance(request.user, User):
-                    order.user = request.user
-                order.total_price = cart.total_price
-                order.save()
-
                 cart_items = [
                     item
                     for item in cart.items.select_related(
                         "wine", "wine__sommelier", "wine__sommelier__profile"
-                    )
+                    ).order_by("added_at", "pk")
                     if item.is_available
                 ]
                 if not cart_items:
@@ -271,12 +266,19 @@ class CheckoutView(View):
                 purchased_item_pks: list[int] = [item.pk for item in cart_items]
                 wine_ids: list[int] = [item.wine.pk for item in cart_items]
 
-                # Блокуємо записи у базі даних (SELECT FOR UPDATE)
+                # Блокуємо записи у базі даних (SELECT FOR UPDATE) до розрахунку фінальної суми
                 locked_wines = {
                     w.pk: w
                     for w in Wine.objects.select_for_update().filter(pk__in=wine_ids)
                 }
 
+                order = cast(Order, form.save(commit=False))
+                if request.user.is_authenticated and isinstance(request.user, User):
+                    order.user = request.user
+                order.total_price = Decimal("0.00")
+                order.save()
+
+                computed_total = Decimal("0.00")
                 for item in cart_items:
                     locked_wine = locked_wines.get(item.wine.pk)
                     if not locked_wine or locked_wine.stock < item.quantity:
@@ -284,7 +286,10 @@ class CheckoutView(View):
                             f"На жаль, залишку для «{item.wine.title}» недостатньо на складі!"
                         )
 
-                    # Створення фіксованого знімка позиції замовлення
+                    line_subtotal = locked_wine.price * item.quantity
+                    computed_total += line_subtotal
+
+                    # Створення фіксованого знімка позиції замовлення за заблокованою ціною
                     OrderItem.objects.create(
                         order=order,
                         wine=locked_wine,
@@ -292,13 +297,16 @@ class CheckoutView(View):
                         winery_name=locked_wine.winery,
                         unit_price=locked_wine.price,
                         quantity=item.quantity,
-                        subtotal=item.subtotal,
+                        subtotal=line_subtotal,
                     )
 
                     # Атомарне списання залишків на складі
                     Wine.objects.filter(pk=locked_wine.pk).update(
                         stock=F("stock") - item.quantity
                     )
+
+                order.total_price = computed_total
+                order.save(update_fields=["total_price"])
 
                 # Очищення замовлених доступних позицій з кошика
                 cart.items.filter(pk__in=purchased_item_pks).delete()
