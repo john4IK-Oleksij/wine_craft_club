@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import base64
+import json
 import logging
+import os
+import urllib.request
 from typing import Any
 
 from django.conf import settings
@@ -19,6 +23,48 @@ def clean_email_subject(subject: str) -> str:
     return " ".join(subject.replace("\r", " ").replace("\n", " ").split()).strip()
 
 
+def _send_via_brevo_api(
+    api_key: str,
+    sender_email: str,
+    recipient_list: list[str],
+    subject: str,
+    html_content: str,
+    text_content: str,
+    attachments: list[tuple[str, bytes, str]] | None = None,
+) -> None:
+    """Відправка листа з PDF-вкладеннями через Brevo HTTPS API (порт 443, не блокується Railway)"""
+    payload: dict[str, Any] = {
+        "sender": {"name": "Wine Vault", "email": sender_email},
+        "to": [{"email": r} for r in recipient_list],
+        "subject": subject,
+        "htmlContent": html_content,
+        "textContent": text_content,
+    }
+    if attachments:
+        payload["attachment"] = [
+            {
+                "name": filename,
+                "content": base64.b64encode(content).decode("ascii"),
+            }
+            for filename, content, _mimetype in attachments
+        ]
+
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=data,
+        headers={
+            "accept": "application/json",
+            "api-key": api_key,
+            "content-type": "application/json",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        if resp.status >= 400:
+            raise RuntimeError(f"Brevo API HTTP {resp.status}")
+
+
 def send_vault_email(
     subject: str,
     recipient_list: list[str],
@@ -29,7 +75,7 @@ def send_vault_email(
 ) -> bool:
     """
     Базова службова функція відправки брендованих HTML-листів маркетплейсу.
-    Підтримує механізм повторних спроб (retry), прикріплення вкладень (PDF) та fallback на текст.
+    Підтримує Brevo HTTPS API (для Railway), Gmail SMTP, retry та вкладення (PDF).
     """
     cleaned_recipients = [r.strip() for r in recipient_list if r and r.strip()]
     if not cleaned_recipients:
@@ -45,9 +91,53 @@ def send_vault_email(
         "site_url": site_url,
     }
 
+    brevo_api_key = os.getenv("BREVO_API_KEY", "").strip()
+    is_test_backend = (
+        getattr(settings, "EMAIL_BACKEND", "")
+        == "django.core.mail.backends.locmem.EmailBackend"
+    )
+    use_brevo = bool(brevo_api_key) and not is_test_backend
+
     try:
         html_content = render_to_string(template_name, email_context)
         text_content = strip_tags(html_content)
+
+        if use_brevo:
+            sender_email = (
+                os.getenv("BREVO_SENDER_EMAIL", "").strip()
+                or getattr(settings, "EMAIL_HOST_USER", "").strip()
+            )
+            for attempt in range(1, max_retries + 1):
+                try:
+                    _send_via_brevo_api(
+                        api_key=brevo_api_key,
+                        sender_email=sender_email,
+                        recipient_list=cleaned_recipients,
+                        subject=sanitized_subject,
+                        html_content=html_content,
+                        text_content=text_content,
+                        attachments=attachments,
+                    )
+                    logger.info(
+                        "Успішно надіслано email через Brevo API '%s' на %s (спроба %d/%d)",
+                        sanitized_subject,
+                        cleaned_recipients,
+                        attempt,
+                        max_retries,
+                    )
+                    return True
+                except Exception as send_err:
+                    if attempt < max_retries:
+                        logger.warning(
+                            "Помилка Brevo API '%s' (спроба %d/%d): %s. Повторна спроба...",
+                            sanitized_subject,
+                            attempt,
+                            max_retries,
+                            send_err,
+                        )
+                    else:
+                        raise send_err
+            return False
 
         msg = EmailMultiAlternatives(
             subject=sanitized_subject,
