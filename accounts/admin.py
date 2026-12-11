@@ -163,6 +163,16 @@ admin.site.unregister(User)
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
     inlines = [SommelierProfileInline]
+
+    def get_inlines(
+        self,
+        request: HttpRequest,
+        obj: User | None = None,
+    ) -> list[type[admin.InlineModelAdmin]]:
+        """На формі створення нового User профіль створюється сигналом, тому інлайн ховаємо"""
+        if obj is None:
+            return []
+        return [SommelierProfileInline]
     list_display = (
         "username",
         "email",
