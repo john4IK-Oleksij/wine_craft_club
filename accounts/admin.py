@@ -168,7 +168,7 @@ class UserAdmin(BaseUserAdmin):
         self,
         request: HttpRequest,
         obj: User | None = None,
-    ) -> list[type[admin.InlineModelAdmin]]:
+    ) -> list[type[admin.StackedInline]]:
         """На формі створення нового User профіль створюється сигналом, тому інлайн ховаємо"""
         if obj is None:
             return []
