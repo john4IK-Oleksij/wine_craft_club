@@ -24,7 +24,12 @@ from config.emails import (
     notify_sommelier_inquiry_resolution,
 )
 
-from .forms import ChiefInquiryForm, MaitreResolutionForm, VaultUserCreationForm
+from .forms import (
+    ChiefInquiryForm,
+    MaitreResolutionForm,
+    ProfileUpdateForm,
+    VaultUserCreationForm,
+)
 from .models import ChiefInquiry, InquiryStatus, Role, SommelierProfile
 
 logger = logging.getLogger("django.security")
@@ -179,6 +184,17 @@ class ProfileView(LoginRequiredMixin, TemplateView):
             .order_by("-created_at")[:15]
         )
 
+        if "profile_form" not in context:
+            context["profile_form"] = ProfileUpdateForm(
+                user=user,
+                initial={
+                    "email": user.email,
+                    "phone": getattr(profile, "phone", "") if profile else "",
+                    "winery_name": getattr(profile, "winery_name", "") if profile else "",
+                    "is_subscribed": getattr(profile, "is_subscribed", False) if profile else False,
+                },
+            )
+
         # Для Головного Сомельє та Адміна: статистика черги апеляцій
         is_super = bool(getattr(user, "is_superuser", False))
         if is_super or (profile and profile.is_chief_sommelier):
@@ -190,6 +206,27 @@ class ProfileView(LoginRequiredMixin, TemplateView):
             ).count()
 
         return context
+
+    def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
+        user = cast(User, request.user)
+        profile = getattr(user, "profile", None)
+        form = ProfileUpdateForm(request.POST, user=user)
+        if form.is_valid():
+            user.email = form.cleaned_data["email"]
+            user.save(update_fields=["email"])
+            if profile:
+                profile.phone = form.cleaned_data["phone"].strip()
+                if profile.is_sommelier:
+                    profile.winery_name = form.cleaned_data["winery_name"].strip()
+                else:
+                    profile.is_subscribed = bool(form.cleaned_data.get("is_subscribed"))
+                profile.save()
+            messages.success(request, "Дані профілю успішно оновлено!")
+            return redirect("profile")
+
+        messages.error(request, "Не вдалося зберегти зміни. Перевірте коректність полів.")
+        context = self.get_context_data(profile_form=form, edit_mode=True)
+        return self.render_to_response(context)
 
 
 def _sync_appeals_on_reinstate(sommelier_user: User) -> None:

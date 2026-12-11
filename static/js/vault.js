@@ -41,6 +41,23 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // Перемикач редагування профілю (іконка пера)
+  var editToggleBtn = document.getElementById("profile-edit-toggle");
+  var editCancelBtn = document.getElementById("profile-edit-cancel");
+  var editForm = document.getElementById("profile-edit-form");
+  if (editToggleBtn && editForm) {
+    editToggleBtn.addEventListener("click", function () {
+      var isHidden = editForm.classList.toggle("vault-profile__edit-form--hidden");
+      editToggleBtn.setAttribute("aria-expanded", String(!isHidden));
+    });
+    if (editCancelBtn) {
+      editCancelBtn.addEventListener("click", function () {
+        editForm.classList.add("vault-profile__edit-form--hidden");
+        editToggleBtn.setAttribute("aria-expanded", "false");
+      });
+    }
+  }
+
   // Захист від подвійного кліку та миттєвий індикатор при оформленні замовлення
   document.querySelectorAll(".checkout-form").forEach(function (checkoutForm) {
     checkoutForm.addEventListener("submit", function () {

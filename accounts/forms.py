@@ -104,6 +104,53 @@ class VaultAuthenticationForm(AuthenticationForm):
             field.widget.attrs.update({"class": "vault-form-input"})
 
 
+class ProfileUpdateForm(forms.Form):
+    """Форма редагування контактних даних в особистому кабінеті"""
+
+    email = forms.EmailField(
+        required=False,
+        label="Електронна пошта",
+        widget=forms.EmailInput(
+            attrs={"class": "vault-form-input", "placeholder": "your.email@example.com"}
+        ),
+    )
+    phone = forms.CharField(
+        required=False,
+        max_length=30,
+        label="Контактний телефон",
+        widget=forms.TextInput(
+            attrs={"class": "vault-form-input", "placeholder": "+380501112233"}
+        ),
+    )
+    winery_name = forms.CharField(
+        required=False,
+        max_length=150,
+        label="Виноробня / Шато",
+        widget=forms.TextInput(
+            attrs={"class": "vault-form-input", "placeholder": "Назва вашого шато або льоху"}
+        ),
+    )
+    is_subscribed = forms.BooleanField(
+        required=False,
+        label="Отримувати щотижневі винні дайджести",
+        widget=forms.CheckboxInput(attrs={"class": "vault-form-checkbox"}),
+    )
+
+    def __init__(self, *args: Any, user: Any = None, **kwargs: Any) -> None:
+        self._user = user
+        super().__init__(*args, **kwargs)
+
+    def clean_email(self) -> str:
+        email = self.cleaned_data.get("email", "").strip().lower()
+        if email and self._user is not None:
+            qs = User.objects.filter(email=email).exclude(pk=self._user.pk)
+            if qs.exists():
+                raise ValidationError(
+                    "Ця електронна пошта вже використовується іншим обліковим записом."
+                )
+        return email
+
+
 class ChiefInquiryForm(forms.ModelForm):
     """Форма подання апеляції або запиту сомельє до Метра (Ітерація 5)"""
 

@@ -15,9 +15,63 @@
           {{ profile.role_label|default:'Покупець / Гість' }}
         </span>
       </div>
+      <button
+        type="button"
+        id="profile-edit-toggle"
+        class="vault-profile__edit-btn"
+        title="Редагувати контактні дані"
+        aria-label="Редагувати профіль"
+        aria-expanded="{% if edit_mode %}true{% else %}false{% endif %}"
+      >
+        &#9998;
+      </button>
     </div>
 
-    <div class="vault-profile__details">
+    <!-- Форма швидкого редагування контактних даних (відкривається кліком по іконці пера) -->
+    <form
+      method="post"
+      action="{% url 'profile' %}"
+      id="profile-edit-form"
+      class="vault-profile__edit-form {% if not edit_mode %}vault-profile__edit-form--hidden{% endif %}"
+      novalidate
+    >
+      {% csrf_token %}
+      <div class="vault-profile__edit-grid">
+        <div class="vault-form-group">
+          <label for="id_email" class="vault-form-label">Електронна пошта</label>
+          {{ profile_form.email }}
+          {% if profile_form.email.errors %}
+            <span class="vault-form-error">{{ profile_form.email.errors.0 }}</span>
+          {% endif %}
+        </div>
+        <div class="vault-form-group">
+          <label for="id_phone" class="vault-form-label">Контактний телефон</label>
+          {{ profile_form.phone }}
+          {% if profile_form.phone.errors %}
+            <span class="vault-form-error">{{ profile_form.phone.errors.0 }}</span>
+          {% endif %}
+        </div>
+        {% if profile.is_sommelier %}
+          <div class="vault-form-group vault-profile__edit-full">
+            <label for="id_winery_name" class="vault-form-label">Виноробня / Шато</label>
+            {{ profile_form.winery_name }}
+          </div>
+        {% else %}
+          <div class="vault-form-group vault-profile__edit-full vault-profile__edit-check">
+            <label class="vault-form-checkbox-label">
+              {{ profile_form.is_subscribed }}
+              <span>Отримувати щотижневі винні дайджести</span>
+            </label>
+          </div>
+        {% endif %}
+      </div>
+      <div class="vault-profile__edit-actions">
+        <button type="submit" class="vault-btn vault-btn--sm vault-btn--primary">Зберегти зміни</button>
+        <button type="button" id="profile-edit-cancel" class="vault-btn vault-btn--sm vault-btn--secondary">Скасувати</button>
+      </div>
+    </form>
+
+    <div class="vault-profile__details" id="profile-details-view">
       <div class="vault-profile__row">
         <span class="vault-profile__label">Електронна пошта:</span>
         <span class="vault-profile__value">{{ user.email|default:"Не вказано" }}</span>
