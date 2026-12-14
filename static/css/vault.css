@@ -53,6 +53,14 @@
   padding-top: env(safe-area-inset-top, 0px);
   z-index: 100;
 }
+@media (max-width: 768px) {
+  .vault-header {
+    position: relative;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #12100e;
+  }
+}
 .vault-header__container {
   max-width: 1320px;
   margin: 0 auto;
