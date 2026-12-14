@@ -25,6 +25,13 @@
 .vault-body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   background-color: #0a0908;
+}
+@media (max-width: 768px) {
+  .vault-body {
+    padding-top: 66px;
+  }
+}
+.vault-body {
   background-image: linear-gradient(rgba(10, 9, 8, 0.68), rgba(10, 9, 8, 0.74)), url("../img/cellar_bg.jpg");
   background-repeat: no-repeat;
   background-position: center center;
@@ -55,10 +62,15 @@
 }
 @media (max-width: 768px) {
   .vault-header {
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: #12100e;
+    z-index: 1000;
   }
 }
 .vault-header__container {

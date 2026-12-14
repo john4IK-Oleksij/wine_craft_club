@@ -68,6 +68,10 @@ $breakpoint-mobile: 490px;
 .vault-body {
   font-family: $font-sans;
   background-color: $color-bg-deep-stone;
+
+  @media (max-width: 768px) {
+    padding-top: 66px;
+  }
   background-image: 
     linear-gradient(rgba(10, 9, 8, 0.68), rgba(10, 9, 8, 0.74)),
     url('../img/cellar_bg.jpg');
@@ -105,10 +109,15 @@ $breakpoint-mobile: 490px;
   z-index: 100;
 
   @media (max-width: 768px) {
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     background: #12100e;
+    z-index: 1000;
   }
 
   &__container {
