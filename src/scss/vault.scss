@@ -105,7 +105,6 @@ $breakpoint-mobile: 490px;
   -webkit-backdrop-filter: blur(10px);
   position: sticky;
   top: 0;
-  padding-top: env(safe-area-inset-top, 0px);
   z-index: 100;
 
   @media (max-width: 768px) {
