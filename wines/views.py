@@ -39,7 +39,7 @@ class MarketplaceIndexView(generic.ListView):
     def get_queryset(self) -> QuerySet[Wine]:
         return (
             Wine.objects.filter(is_active=True)
-            .select_related("sommelier")
+            .select_related("sommelier", "sommelier__profile")
             .order_by("-rating", "-created_at")
         )
 

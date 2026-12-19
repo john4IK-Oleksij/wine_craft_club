@@ -97,12 +97,12 @@ class SignUpView(CreateView):
         login(self.request, user)
         profile = getattr(user, "profile", None)
         if profile and profile.is_sommelier:
-            messages.success(
+            messages.info(
                 self.request,
-                f"Вітаємо у Wine Vault, майстре {user.username}! Ваш кабінет сомельє створено. "
-                "Додайте свій перший вінтаж до льоху!",
+                f"Вітаємо у Wine Vault, майстре {user.username}! Ваш профіль сомельє створено "
+                "та передано на верифікацію Метру. Після схвалення відкриється публікація вин.",
             )
-            return redirect("wine-create")
+            return redirect("profile")
 
         messages.success(
             self.request,

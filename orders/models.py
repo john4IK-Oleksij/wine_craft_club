@@ -96,17 +96,22 @@ class Cart(models.Model):
     @property
     def has_suspended_items(self) -> bool:
         """Чи є у кошику пляшки від сомельє із замороженою ліцензією (Ітерація 7.2)"""
-        return any(item.is_sommelier_suspended for item in self.items.all())
+        items = self.items.select_related(
+            "wine", "wine__sommelier", "wine__sommelier__profile"
+        )
+        return any(item.is_sommelier_suspended for item in items)
 
     @property
     def has_out_of_stock_items(self) -> bool:
         """Чи є у кошику пляшки з перевищенням складських залишків"""
-        return any(item.is_out_of_stock for item in self.items.all())
+        items = self.items.select_related("wine")
+        return any(item.is_out_of_stock for item in items)
 
     @property
     def has_own_wine_items(self) -> bool:
         """Чи є у кошику власні вина користувача"""
-        return any(item.is_own_wine for item in self.items.all())
+        items = self.items.select_related("wine")
+        return any(item.is_own_wine for item in items)
 
     @property
     def is_checkout_ready(self) -> bool:

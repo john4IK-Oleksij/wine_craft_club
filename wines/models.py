@@ -1,4 +1,5 @@
 import io
+import logging
 import re
 import uuid
 from datetime import datetime, timezone
@@ -21,6 +22,10 @@ from django.utils.html import escape
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 from PIL import Image
+
+from accounts.error_logging import log_system_error
+
+logger = logging.getLogger(__name__)
 
 
 def _current_year() -> int:
@@ -95,9 +100,14 @@ def _optimize_image_file(image_field: Any, max_dimension: int = 1600) -> None:
             image_field.file = ContentFile(
                 output.read(), name=str(getattr(image_field, "name", "image.jpg"))
             )
-    except Exception:
-        # У разі збою Pillow зберігаємо оригінал без помилки
-        pass
+    except Exception as exc:
+        # У разі збою Pillow логуємо інцидент для Технічного адміна і зберігаємо оригінал
+        log_system_error(
+            source="wines.models._optimize_image_file",
+            message=f"Помилка оптимізації зображення '{getattr(image_field, 'name', '')}': {exc}",
+            exc=exc,
+            level="WARNING",
+        )
 
 
 class Wine(models.Model):
@@ -204,8 +214,8 @@ class Wine(models.Model):
         if self.has_real_image:
             try:
                 return self.image.url
-            except ValueError:
-                pass
+            except ValueError as exc:
+                logger.warning("Помилка отримання URL зображення: %s", exc)
         return ""
 
     @property
@@ -389,8 +399,8 @@ class WineStory(models.Model):
         if self.has_real_cover:
             try:
                 return self.cover_image.url
-            except ValueError:
-                pass
+            except ValueError as exc:
+                logger.warning("Помилка отримання URL зображення: %s", exc)
         return ""
 
     @property

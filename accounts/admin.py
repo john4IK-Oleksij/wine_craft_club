@@ -5,9 +5,16 @@ from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import User
 from django.db.models import QuerySet
 from django.http import HttpRequest
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 
-from .models import ChiefInquiry, DeletedUser, InquiryStatus, Role, SommelierProfile
+from .models import (
+    ChiefInquiry,
+    DeletedUser,
+    InquiryStatus,
+    Role,
+    SommelierProfile,
+    SystemErrorLog,
+)
 
 
 class SommelierProfileInline(admin.StackedInline):
@@ -164,6 +171,9 @@ admin.site.unregister(User)
 class UserAdmin(BaseUserAdmin):
     inlines = [SommelierProfileInline]
 
+    class Media:
+        css = {"all": ("css/admin_vault.css",)}
+
     def get_inlines(
         self,
         request: HttpRequest,
@@ -203,66 +213,70 @@ class UserAdmin(BaseUserAdmin):
         profile = getattr(obj, "profile", None)
         if obj.is_superuser or (profile and profile.is_chief_sommelier):
             return format_html(
-                '<span style="background: rgba(216, 154, 22, 0.2); color: #d89a16; '
-                'border: 1px solid #d89a16; padding: 2px 8px; border-radius: 4px; '
-                'font-weight: 600; font-size: 11px;">Метр льоху</span>'
+                '<span class="admin-badge admin-badge--maitre">{}</span>',
+                "Метр льоху",
             )
         if profile and profile.role == Role.TECH_ADMIN:
             return format_html(
-                '<span style="background: rgba(168, 85, 247, 0.2); color: #c084fc; '
-                'border: 1px solid #a855f7; padding: 2px 8px; border-radius: 4px; '
-                'font-weight: 600; font-size: 11px;">Технічний адмін</span>'
+                '<span class="admin-badge admin-badge--tech">{}</span>',
+                "Технічний адмін",
             )
         if profile and profile.is_sommelier:
             return format_html(
-                '<span style="background: rgba(16, 185, 129, 0.2); color: #10b981; '
-                'border: 1px solid #10b981; padding: 2px 8px; border-radius: 4px; '
-                'font-weight: 600; font-size: 11px;">Сомельє</span>'
+                '<span class="admin-badge admin-badge--sommelier">{}</span>',
+                "Сомельє",
             )
         return format_html(
-            '<span style="background: rgba(59, 130, 246, 0.2); color: #60a5fa; '
-            'border: 1px solid #3b82f6; padding: 2px 8px; border-radius: 4px; '
-            'font-weight: 600; font-size: 11px;">Покупець</span>'
+            '<span class="admin-badge admin-badge--buyer">{}</span>',
+            "Покупець",
         )
 
     @admin.display(description="Статус ліцензії")
     def license_status_badge(self, obj: User) -> str:
         profile = getattr(obj, "profile", None)
         if not profile:
-            return format_html('<span style="color: #9e9689;">—</span>')
+            return format_html('<span class="admin-badge admin-badge--muted">{}</span>', "—")
         if profile.is_suspended:
             return format_html(
-                '<span style="background: rgba(239, 68, 68, 0.2); color: #ef4444; '
-                'border: 1px solid #ef4444; padding: 2px 8px; border-radius: 4px; '
-                'font-weight: 600; font-size: 11px;">Заблоковано</span>'
+                '<span class="admin-badge admin-badge--suspended">{}</span>',
+                "Заблоковано",
             )
         return format_html(
-            '<span style="background: rgba(16, 185, 129, 0.15); color: #10b981; '
-            'border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 8px; '
-            'border-radius: 4px; font-weight: 600; font-size: 11px;">Активна</span>'
+            '<span class="admin-badge admin-badge--active">{}</span>',
+            "Активна",
         )
 
     @admin.display(description="Групи доступу")
     def user_groups_display(self, obj: User) -> str:
         groups = [g.name for g in obj.groups.all()]
         if not groups:
-            return format_html('<span style="color: #9e9689; font-size: 11px;">Без групи</span>')
-        items = "".join(
-            '<span style="display: inline-block; margin: 1px; padding: 2px 6px; '
-            'background: #25201c; color: #d8d2c4; border: 1px solid rgba(216, 154, 22, 0.3); '
-            f'border-radius: 3px; font-size: 11px;">{g}</span>'
-            for g in groups
+            return format_html(
+                '<span class="admin-badge admin-badge--muted">{}</span>',
+                "Без групи",
+            )
+        return format_html_join(
+            "",
+            '<span class="admin-group-tag">{}</span>',
+            ((g,) for g in groups),
         )
-        return format_html(items)
 
     def get_queryset(self, request: HttpRequest) -> QuerySet[User]:
-        """Відображає тільки активних користувачів, видалені (GDPR) виносяться окремо."""
-        return super().get_queryset(request).filter(is_active=True)
+        """Активні користувачі з оптимізацією N+1 (select_related + prefetch_related)."""
+        return (
+            super()
+            .get_queryset(request)
+            .filter(is_active=True)
+            .select_related("profile")
+            .prefetch_related("groups")
+        )
 
 
 @admin.register(DeletedUser)
 class DeletedUserAdmin(admin.ModelAdmin):
     """Архів GDPR-видалених облікових записів (відокремлено від активних користувачів)"""
+
+    class Media:
+        css = {"all": ("css/admin_vault.css",)}
 
     list_display = (
         "username",
@@ -289,10 +303,23 @@ class DeletedUserAdmin(admin.ModelAdmin):
     @admin.display(description="Статус акаунту")
     def gdpr_status_badge(self, obj: User) -> str:
         return format_html(
-            '<span style="background: rgba(239, 68, 68, 0.2); color: #ef4444; '
-            'border: 1px solid #ef4444; padding: 2px 8px; border-radius: 4px; '
-            'font-weight: 600; font-size: 11px;">GDPR видалено</span>'
+            '<span class="admin-badge admin-badge--suspended">{}</span>',
+            "GDPR видалено",
         )
+
+
+@admin.register(SystemErrorLog)
+class SystemErrorLogAdmin(admin.ModelAdmin):
+    """Журнал системних помилок та падінь для Технічного адміністратора"""
+
+    list_display = ("created_at", "level", "source", "path", "user", "is_resolved")
+    list_filter = ("level", "is_resolved", "source", "created_at")
+    list_editable = ("is_resolved",)
+    search_fields = ("source", "path", "message", "traceback_text")
+    readonly_fields = ("level", "source", "path", "user", "message", "traceback_text", "created_at")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
 
 
 @admin.register(ChiefInquiry)

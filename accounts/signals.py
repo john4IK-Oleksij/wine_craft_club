@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from django.contrib.auth.models import Group, Permission, User
@@ -7,6 +8,8 @@ from django.db.models.signals import m2m_changed, post_migrate, post_save
 from django.dispatch import receiver
 
 from .models import Role, SommelierProfile
+
+logger = logging.getLogger("django.security")
 
 GROUP_MAITRE = "Метр льоху"
 GROUP_SOMMELIER = "Сомельє"
@@ -62,11 +65,14 @@ def _ensure_groups_and_permissions() -> dict[str, Group]:
             "view_winestory",
             "view_order",
             "view_orderitem",
+            "view_systemerrorlog",
+            "change_systemerrorlog",
+            "delete_systemerrorlog",
         ]
         tech_perms = Permission.objects.filter(codename__in=tech_codenames)
         tech_admin_group.permissions.set(tech_perms)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Не вдалося синхронізувати системні групи RBAC: %s", exc)
 
     return {
         GROUP_MAITRE: maitre_group,

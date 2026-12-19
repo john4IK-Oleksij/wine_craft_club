@@ -15,11 +15,11 @@
 
   {% if items %}
     {% if has_suspended_items %}
-      <div class="vault-alert vault-alert--warning" style="margin-bottom: 24px;">
+      <div class="vault-alert vault-alert--warning cart-alert">
         <span class="vault-alert__icon">⏳</span>
         <div class="vault-alert__content">
           <strong>У вашому кошику є тимчасово недоступні позиції.</strong>
-          <p style="margin: 4px 0 0 0;">
+          <p class="cart-alert__text">
             Окремі вінтажі зараз чекають на дегустацію та тимчасово недоступні для замовлення.
             Їх не включено до суми оплати — ви можете оформити доступні пляшки зараз або зачекати оновлення.
           </p>
@@ -28,11 +28,11 @@
     {% endif %}
 
     {% if has_own_wine_items %}
-      <div class="vault-alert vault-alert--warning" style="margin-bottom: 24px;">
+      <div class="vault-alert vault-alert--warning cart-alert">
         <span class="vault-alert__icon">ℹ️</span>
         <div class="vault-alert__content">
           <strong>У кошику виявлено власні лоти.</strong>
-          <p style="margin: 4px 0 0 0;">
+          <p class="cart-alert__text">
             Покупка власних вин недоступна та виключена із суми оплати. Ви можете видалити ці позиції з кошика.
           </p>
         </div>
@@ -40,11 +40,11 @@
     {% endif %}
 
     {% if has_out_of_stock_items %}
-      <div class="vault-alert vault-alert--warning" style="margin-bottom: 24px;">
+      <div class="vault-alert vault-alert--warning cart-alert">
         <span class="vault-alert__icon">⚠️</span>
         <div class="vault-alert__content">
           <strong>Перевищено складські залишки!</strong>
-          <p style="margin: 4px 0 0 0;">
+          <p class="cart-alert__text">
             Для окремих вінтажів замовлена кількість перевищує наявний запас у льоху сомельє. 
             Будь ласка, зменшіть кількість відповідно до залишків.
           </p>
@@ -175,7 +175,7 @@
           </div>
 
           {% if cart.has_suspended_items or cart.has_own_wine_items %}
-            <div class="cart-summary__blocked-notice" style="background: rgba(220, 53, 69, 0.15); border: 1px solid rgba(220, 53, 69, 0.4); border-radius: 6px; padding: 10px 12px; margin: 14px 0 6px 0; color: #ffb4b4; font-size: 0.85rem; line-height: 1.4;">
+            <div class="cart-summary__blocked-notice">
               ⚠️ У кошику знаходяться тимчасово недоступні товари. Ці товари не включено до оплати.
             </div>
           {% endif %}
@@ -185,11 +185,11 @@
           </p>
 
           {% if is_checkout_ready %}
-            <a href="{% url 'checkout' %}" class="vault-btn vault-btn--primary vault-btn--fullwidth" style="margin-top: 20px;">
+            <a href="{% url 'checkout' %}" class="vault-btn vault-btn--primary vault-btn--fullwidth cart-summary__cta">
               Оформити замовлення →
             </a>
           {% else %}
-            <button class="vault-btn vault-btn--primary vault-btn--fullwidth" disabled style="margin-top: 20px; opacity: 0.5; cursor: not-allowed;">
+            <button class="vault-btn vault-btn--primary vault-btn--fullwidth cart-summary__cta cart-summary__cta--disabled" disabled>
               Оформлення заблоковано
             </button>
             <p class="cart-summary__blocked-help">
@@ -197,8 +197,8 @@
             </p>
           {% endif %}
 
-          <div style="margin-top: 16px; text-align: center;">
-            <a href="{% url 'index' %}" class="vault-btn vault-btn--sm vault-btn--secondary" style="width: 100%;">
+          <div class="cart-summary__continue">
+            <a href="{% url 'index' %}" class="vault-btn vault-btn--sm vault-btn--secondary vault-btn--fullwidth">
               ← Продовжити покупки на вітрині
             </a>
           </div>

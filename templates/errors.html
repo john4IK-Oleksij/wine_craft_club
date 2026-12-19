@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Помилка {{ error_code|default:'404' }} — {{ error_title|default:'Сторінку не знайдено' }} | WINE VAULT{% endblock %}
+
+{% block body_class %}vault-body--error{% endblock %}
+
+{% block content %}
+<section class="vault-error">
+  <div class="vault-error__card">
+    <span class="vault-error__code">{{ error_code|default:'404' }}</span>
+    <h1 class="vault-error__title">{{ error_title|default:'Сторінку не знайдено у винному льоху' }}</h1>
+    <p class="vault-error__desc">
+      {{ error_message|default:'На жаль, запитувана сторінка або вінтаж більше не доступні. Поверніться на головну вітрину, щоб продовжити вибір.' }}
+    </p>
+    <div class="vault-error__actions">
+      <a href="{% url 'index' %}" class="vault-btn vault-btn--primary">
+        Повернутися до винного льоху
+      </a>
+    </div>
+  </div>
+</section>
+{% endblock %}

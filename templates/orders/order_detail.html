@@ -78,7 +78,7 @@
               <th>Вино / Шато</th>
               <th>Ціна</th>
               <th>К-сть</th>
-              <th style="text-align: right;">Сума</th>
+              <th class="order-items-table__num">Сума</th>
             </tr>
           </thead>
           <tbody>
@@ -90,14 +90,14 @@
                 </td>
                 <td>&euro;{{ item.unit_price }}</td>
                 <td>{{ item.quantity }} шт.</td>
-                <td style="text-align: right; font-weight: 700; color: #f59e0b;">&euro;{{ item.subtotal }}</td>
+                <td class="order-items-table__subtotal">&euro;{{ item.subtotal }}</td>
               </tr>
             {% endfor %}
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="3" style="font-weight: 700; text-align: right;">Загальна вартість:</td>
-              <td style="text-align: right; font-weight: 700; color: #f59e0b; font-size: 18px;">
+              <td colspan="3" class="order-items-table__total-label">Загальна вартість:</td>
+              <td class="order-items-table__total-val">
                 &euro;{{ order.total_price }}
               </td>
             </tr>
@@ -138,13 +138,13 @@
         {% if order.notes %}
           <div class="order-info-row">
             <span class="order-info-label">Примітки:</span>
-            <span class="order-info-value" style="font-style: italic;">{{ order.notes }}</span>
+            <span class="order-info-value order-info-value--italic">{{ order.notes }}</span>
           </div>
         {% endif %}
       </div>
 
-      <div class="order-actions-bottom" style="margin-top: 24px; display: flex; gap: 12px; flex-wrap: wrap;">
-        <a href="{% url 'order-passport-pdf' public_id=order.public_id %}" class="vault-btn vault-btn--primary" style="display: inline-flex; align-items: center; gap: 8px;">
+      <div class="order-actions-bottom">
+        <a href="{% url 'order-passport-pdf' public_id=order.public_id %}" class="vault-btn vault-btn--primary order-actions-bottom__pdf">
           📄 Завантажити винний паспорт (PDF)
         </a>
         <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">

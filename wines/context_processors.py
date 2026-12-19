@@ -4,7 +4,7 @@ from typing import Any
 
 from django.http import HttpRequest
 
-from accounts.models import ChiefInquiry, InquiryStatus
+from accounts.models import ChiefInquiry, InquiryStatus, Role, SommelierProfile
 
 from .models import WineQuestion
 
@@ -48,9 +48,15 @@ def notifications_context(request: HttpRequest) -> dict[str, Any]:
 
     maitre_moderation_count = 0
     if is_super or (profile and profile.is_chief_sommelier):
-        maitre_moderation_count = ChiefInquiry.objects.filter(
+        pending_appeals = ChiefInquiry.objects.filter(
             status__in=[InquiryStatus.PENDING, InquiryStatus.UNDER_REVIEW],
         ).count()
+        pending_sommeliers = SommelierProfile.objects.filter(
+            role=Role.SOMMELIER,
+            is_suspended=True,
+            suspension_reason="Очікує верифікації Метра",
+        ).count()
+        maitre_moderation_count = pending_appeals + pending_sommeliers
 
     return {
         "user_notifications_count": user_notifications_count,

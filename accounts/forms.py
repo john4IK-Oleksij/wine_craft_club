@@ -88,6 +88,9 @@ class VaultUserCreationForm(UserCreationForm):
                 if account_type == Role.SOMMELIER:
                     profile.winery_name = self.cleaned_data.get("winery_name", "").strip()
                     profile.is_subscribed = False
+                    # Захист від спаму: новий сомельє очікує верифікації Метра у «Модерації»
+                    profile.is_suspended = True
+                    profile.suspension_reason = "Очікує верифікації Метра"
                 else:
                     profile.winery_name = ""
                     profile.is_subscribed = self.cleaned_data.get("is_subscribed", False)

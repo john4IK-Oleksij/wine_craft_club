@@ -25,7 +25,7 @@
             <div class="vault-form__group">
               <label for="{{ field.id_for_label }}" class="vault-form__label">
                 {{ field.label }}
-                {% if field.field.required %}<span style="color: #ef4444;">*</span>{% endif %}
+                {% if field.field.required %}<span class="vault-required-star">*</span>{% endif %}
               </label>
               {{ field }}
 
@@ -39,7 +39,7 @@
             </div>
           {% endfor %}
 
-          <div class="vault-form__actions" style="margin-top: 32px;">
+          <div class="vault-form__actions checkout-form__actions">
             <button type="submit" class="vault-btn vault-btn--primary vault-btn--lg">
               Підтвердити замовлення (&euro;{{ cart.total_price }})
             </button>
@@ -69,7 +69,7 @@
           {% endfor %}
         </div>
 
-        <div class="cart-summary__row cart-summary__row--total" style="margin-top: 24px; padding-top: 16px; border-top: 1px solid rgba(217, 119, 6, 0.3);">
+        <div class="cart-summary__row cart-summary__row--total checkout-summary__total-row">
           <span>Всього до сплати:</span>
           <span class="cart-summary__total-amount">&euro;{{ cart.total_price }}</span>
         </div>

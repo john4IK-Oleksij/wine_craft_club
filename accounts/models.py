@@ -212,3 +212,55 @@ class DeletedUser(User):
         verbose_name_plural = "Видалені користувачі (GDPR архів)"
 
 
+class SystemErrorLog(models.Model):
+    """Журнал системних помилок та падінь для Технічного адміністратора"""
+
+    level = models.CharField(
+        max_length=16,
+        default="ERROR",
+        db_index=True,
+        verbose_name="Рівень",
+    )
+    source = models.CharField(
+        max_length=120,
+        db_index=True,
+        verbose_name="Джерело / модуль",
+    )
+    path = models.CharField(
+        max_length=300,
+        blank=True,
+        verbose_name="URL-шлях запиту",
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="system_error_logs",
+        verbose_name="Користувач",
+    )
+    message = models.TextField(verbose_name="Повідомлення про помилку")
+    traceback_text = models.TextField(
+        blank=True,
+        verbose_name="Стек викликів (Traceback)",
+    )
+    is_resolved = models.BooleanField(
+        default=False,
+        db_index=True,
+        verbose_name="Вирішено",
+    )
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        db_index=True,
+        verbose_name="Час фіксації",
+    )
+
+    class Meta:
+        verbose_name = "Системна помилка"
+        verbose_name_plural = "Журнал системних помилок (Тех. адмін)"
+        ordering = ("-created_at",)
+
+    def __str__(self) -> str:
+        return f"[{self.level}] {self.source}: {self.message[:60]}"
+
+

@@ -1,3 +1,36 @@
+function showVaultToast(message) {
+  var existing = document.getElementById("vault-toast-banner");
+  if (existing) {
+    existing.remove();
+  }
+  var toast = document.createElement("div");
+  toast.id = "vault-toast-banner";
+  toast.className = "vault-toast";
+  toast.setAttribute("role", "alert");
+
+  var textSpan = document.createElement("span");
+  textSpan.textContent = message;
+
+  var closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "vault-toast__close";
+  closeBtn.setAttribute("aria-label", "Закрити");
+  closeBtn.textContent = "×";
+  closeBtn.addEventListener("click", function () {
+    toast.remove();
+  });
+
+  toast.appendChild(textSpan);
+  toast.appendChild(closeBtn);
+  document.body.appendChild(toast);
+
+  setTimeout(function () {
+    if (toast.parentNode) {
+      toast.remove();
+    }
+  }, 5000);
+}
+
 function stepCartQty(inputId, delta, formId) {
   var input = document.getElementById(inputId);
   var form = document.getElementById(formId);
@@ -122,7 +155,7 @@ document.addEventListener("DOMContentLoaded", function () {
             btn.innerHTML = originalBtnHtml;
           }
           if (data && data.message) {
-            alert(data.message);
+            showVaultToast(data.message);
           }
           return;
         }
@@ -131,7 +164,7 @@ document.addEventListener("DOMContentLoaded", function () {
           var badge = document.getElementById("header-cart-badge");
           if (badge) {
             badge.textContent = data.cart_items_count;
-            badge.style.display = "flex";
+            badge.classList.remove("vault-is-hidden");
             badge.classList.add("badge-bounce");
             setTimeout(function () {
               badge.classList.remove("badge-bounce");

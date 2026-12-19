@@ -1,0 +1,62 @@
+/* WINE VAULT — Django Admin Badges & Tags (Zero inline styles) */
+.admin-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.admin-badge--maitre {
+  background: rgba(216, 154, 22, 0.2);
+  color: #d89a16;
+  border: 1px solid #d89a16;
+}
+
+.admin-badge--tech {
+  background: rgba(168, 85, 247, 0.2);
+  color: #c084fc;
+  border: 1px solid #a855f7;
+}
+
+.admin-badge--sommelier {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+  border: 1px solid #10b981;
+}
+
+.admin-badge--buyer {
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  border: 1px solid #3b82f6;
+}
+
+.admin-badge--suspended {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  border: 1px solid #ef4444;
+}
+
+.admin-badge--active {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.admin-badge--muted {
+  color: #9e9689;
+  font-weight: 400;
+  padding: 0;
+}
+
+.admin-group-tag {
+  display: inline-block;
+  margin: 1px;
+  padding: 2px 6px;
+  background: #25201c;
+  color: #d8d2c4;
+  border: 1px solid rgba(216, 154, 22, 0.3);
+  border-radius: 3px;
+  font-size: 11px;
+}

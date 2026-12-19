@@ -84,19 +84,19 @@
           <a href="{% url 'wine-list' %}" class="vault-btn vault-btn--secondary">До мого льоху</a>
         {% else %}
           {% if wine.sommelier.profile.is_suspended %}
-            <div class="vault-alert vault-alert--warning" style="margin-bottom: 12px; width: 100%;">
+            <div class="vault-alert vault-alert--warning wine-detail__suspended-alert">
               ⏳ Цей вінтаж тимчасово недоступний — чекає на дегустацію.
             </div>
             <button type="button" class="vault-btn vault-btn--secondary" id="consultation-toggle-btn" onclick="toggleConsultationForm()">Запитати (Консультація)</button>
           {% elif wine.pk in cart_wine_ids %}
-            <div style="display: flex; gap: 10px; align-items: center; width: 100%; margin-bottom: 12px;">
+            <div class="wine-detail__cart-row">
               <button type="button" class="vault-btn vault-btn--added" disabled title="Додано до кошика. Кількість можна змінити у кошику">
                 ✓ Додано
               </button>
               <button type="button" class="vault-btn vault-btn--secondary" id="consultation-toggle-btn" onclick="toggleConsultationForm()">Запитати (Консультація)</button>
             </div>
           {% elif wine.stock > 0 %}
-            <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" class="wine-detail__cart-form" style="display: flex; gap: 10px; align-items: center; width: 100%; margin-bottom: 12px;">
+            <form action="{% url 'cart-add' wine_id=wine.pk %}" method="post" class="wine-detail__cart-form wine-detail__cart-row">
               {% csrf_token %}
               <input type="hidden" name="quantity" value="1">
               <button type="submit" class="vault-btn vault-btn--primary">
@@ -105,7 +105,7 @@
               <button type="button" class="vault-btn vault-btn--secondary" id="consultation-toggle-btn" onclick="toggleConsultationForm()">Запитати (Консультація)</button>
             </form>
           {% else %}
-            <span class="vault-badge-out-of-stock" style="margin-bottom: 12px;">Пляшки розпродано</span>
+            <span class="vault-badge-out-of-stock wine-detail__oos-badge">Пляшки розпродано</span>
             <button type="button" class="vault-btn vault-btn--secondary" id="consultation-toggle-btn" onclick="toggleConsultationForm()">Запитати (Консультація)</button>
           {% endif %}
           <a href="{% url 'index' %}" class="vault-btn vault-btn--secondary">Назад до вітрини</a>
@@ -113,13 +113,13 @@
       </div>
 
       {% if user.is_authenticated and user.profile.is_chief_sommelier or user.is_superuser %}
-        <div class="vault-curator-passport-box" style="margin-top: 16px; padding: 12px 16px; background: rgba(33, 24, 13, 0.7); border: 1px solid rgba(216, 154, 22, 0.4); border-radius: 8px;">
-          <div style="font-size: 13px; font-weight: 700; color: #d89a16; margin-bottom: 8px;">
+        <div class="vault-curator-passport-box">
+          <div class="vault-curator-passport-box__title">
             Панель Куратора (Метра льоху)
           </div>
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <div class="vault-curator-passport-box__controls">
             <!-- Оцінка Метра -->
-            <form method="post" action="{% url 'wine-master-rating' slug=wine.slug %}" style="display: inline-flex; gap: 6px; align-items: center;" novalidate>
+            <form method="post" action="{% url 'wine-master-rating' slug=wine.slug %}" class="vault-curator-passport-box__rating-form" novalidate>
               {% csrf_token %}
               <input type="hidden" name="next" value="{{ request.get_full_path }}">
               <input type="text" inputmode="numeric" maxlength="3" name="master_rating" value="{{ wine.master_rating|default:'' }}" placeholder="від 1-100" autocomplete="off" class="vault-rating-input">
@@ -134,7 +134,7 @@
                   {% if wine.sommelier.profile.is_suspended %}
                     <button type="submit" class="vault-btn vault-btn--sm vault-btn--secondary">Розблокувати сомельє</button>
                   {% else %}
-                    <button type="submit" class="vault-btn vault-btn--sm" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid #ef4444;">Блокувати сомельє</button>
+                    <button type="submit" class="vault-btn vault-btn--sm vault-btn--suspend">Блокувати сомельє</button>
                   {% endif %}
                 </form>
               {% endif %}
@@ -178,7 +178,7 @@
 
       <!-- 2. Форма відправки запитання покупцем (розкривається за кліком на "Запитати (Консультація)") -->
       {% if not user.is_authenticated or user != wine.sommelier %}
-        <div class="vault-card wine-qa__ask-box" id="consultation-box" style="display: none; margin-top: 16px;">
+        <div class="vault-card wine-qa__ask-box vault-is-hidden" id="consultation-box">
           <div class="wine-qa__ask-header">
             <span class="wine-qa__ask-badge">Діалог з майстром</span>
             <h3 class="wine-qa__title">Запитати автора-сомельє</h3>
