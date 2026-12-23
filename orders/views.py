@@ -14,6 +14,7 @@ from django.db import transaction
 from django.db.models import F, QuerySet
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import DetailView, ListView
 
@@ -186,6 +187,7 @@ class CheckoutView(LoginRequiredMixin, View):
     та відправкою листа-підтвердження (Ітерація 7.3 та 7.4)
     """
 
+    login_url = reverse_lazy("signup")
     template_name = "orders/checkout.html"
 
     def get(self, request: HttpRequest) -> HttpResponse:

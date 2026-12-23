@@ -90,12 +90,16 @@
         </div>
       </div>
 
+      {% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+
       <button type="submit" class="vault-btn vault-btn--primary" id="vault-submit-btn">Створити акаунт</button>
     </form>
 
     <p class="vault-card__footer">
       <span class="vault-card__footer__text">Вже маєте обліковий запис?</span>
-      <a href="{% url 'login' %}" class="vault-card__footer__link">Увійти</a>
+      <a href="{% url 'login' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="vault-card__footer__link">Увійти</a>
     </p>
   </div>
 </div>

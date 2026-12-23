@@ -263,11 +263,11 @@ class CartAndOrderTests(TestCase):
         cart = Cart.objects.get(user=self.buyer)
         self.assertEqual(cart.total_quantity, 1)
 
-    def test_guest_checkout_redirects_to_login(self) -> None:
-        """Гість перенаправляється на сторінку входу перед оформленням замовлення"""
+    def test_guest_checkout_redirects_to_signup(self) -> None:
+        """Гість перенаправляється на сторінку реєстрації перед оформленням замовлення"""
         response = self.client.get(reverse("checkout"))
         self.assertEqual(response.status_code, 302)
-        self.assertIn(reverse("login"), response.url)
+        self.assertIn(reverse("signup"), response.url)
 
     def test_sommelier_cannot_forge_master_rating_via_api(self) -> None:
         """Сомельє не може змінити експертну оцінку Метра (master_rating) через REST API"""

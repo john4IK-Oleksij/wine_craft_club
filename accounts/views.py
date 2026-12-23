@@ -16,6 +16,7 @@ from django.forms import BaseModelForm
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 
@@ -92,6 +93,11 @@ class SignUpView(CreateView):
     form_class = VaultUserCreationForm
     template_name = "registration/signup.html"
 
+    def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
+        context = super().get_context_data(**kwargs)
+        context["next"] = self.request.POST.get("next") or self.request.GET.get("next", "")
+        return context
+
     def form_valid(self, form: BaseModelForm[Any]) -> HttpResponse:
         user = cast(User, form.save())
         login(self.request, user)
@@ -109,6 +115,13 @@ class SignUpView(CreateView):
             f"Вітаємо у клубі поціновувачів Wine Vault, {user.username}! "
             "Оберіть найкращі крафтові вінтажі на нашій вітрині.",
         )
+        next_url = (self.request.POST.get("next") or self.request.GET.get("next", "")).strip()
+        if next_url and url_has_allowed_host_and_scheme(
+            url=next_url,
+            allowed_hosts={self.request.get_host()},
+            require_https=self.request.is_secure(),
+        ):
+            return redirect(next_url)
         return redirect("index")
 
     def form_invalid(self, form: BaseModelForm[Any]) -> HttpResponse:

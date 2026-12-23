@@ -31,7 +31,7 @@
 
     <p class="vault-card__footer">
       <span class="vault-card__footer__text">Вперше у склепі?</span>
-      <a href="{% url 'signup' %}" class="vault-card__footer__link">Зареєструвати виноробню</a>
+      <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}" class="vault-card__footer__link">Реєстрація</a>
     </p>
   </div>
 </div>
